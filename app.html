@@ -76,12 +76,14 @@ main{flex:1;min-height:0;display:grid}
 #tag{position:absolute;left:148px;bottom:18px;margin:0;background:var(--on);color:#fff;font-weight:700;padding:4px 12px;border-radius:6px;pointer-events:none}#tag.new{background:#00727b}
 #msg{z-index:1;position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:#0d0d0d;color:#fff;padding:8px 16px;border-radius:8px;font-weight:700;font-size:15px;max-width:calc(100% - 24px);width:max-content;opacity:0;transition:opacity .2s;pointer-events:none}
 #msg.show{opacity:1}
-.bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 8px;background:var(--bg);border-top:1px solid var(--rule)}
-.bar>div{display:flex;gap:2px}.bar .zoom{margin-left:auto}.bar .eyes{margin-inline:auto}#curc{width:20px;height:20px;border:1px solid #0d0d0d;flex:none}
-.bar button{min-width:40px;padding:0 8px;background:transparent}
-.bar button:hover{background:var(--soft)}
+#curc{width:20px;height:20px;border:1px solid #0d0d0d;flex:none}
+#top{position:sticky;top:0;z-index:4;flex:none;display:flex;flex-wrap:wrap;align-items:center;margin:0 -16px;padding:0 8px;background:var(--bg);border-bottom:1px solid var(--rule)}
+#top .subs{flex:1 1 auto;position:static;margin:0;padding:0;border:0}
+.zoom{display:flex;gap:2px;margin-left:auto}.zoom button{min-width:44px;padding:0 6px;background:transparent}.zoom button:hover{background:var(--soft)}
+main:has(.is-rev:not([hidden])) #clmode{display:none}
+.foot .eyes{margin-right:auto;flex:none;display:flex}.foot .eyes[hidden],#ef:not(:has(.eyes:not([hidden]))){display:none}.foot .eyes button{flex:none!important;min-width:0!important;min-height:44px;padding:0 12px;background:transparent}.foot .eyes [aria-pressed=true]{background:var(--soft)}
 .eyes{align-items:center;gap:6px!important}.eyes button{gap:4px;font-size:15px}.eyes .no{display:none}
-@media(max-width:480px){.bar .eyes{gap:3px!important}#mkb,#seeb{padding-inline:10px}.bar .zoom button,#hist button{min-width:0;width:36px;padding:0}}
+@media(max-width:480px){.foot .eyes{gap:3px!important}.foot .eyes button{padding:0 8px}#zout,#zin{display:none}#top{flex-wrap:nowrap;padding:0 2px}#top .subs button{padding-inline:2px;font-size:14px;letter-spacing:-.03em}}
 .eyes [aria-pressed=false]{color:var(--sub);text-decoration:line-through}.eyes [aria-pressed=false] .no{display:inline}
 .eyes [aria-pressed=true]{background:var(--soft)}
 </style>
@@ -90,20 +92,18 @@ main{flex:1;min-height:0;display:grid}
 <canvas id="cv" tabindex="0" role="application" aria-label="作業台。矢印キーで位置を動かし、Enterで塗ります"></canvas>
 <p id="msg" role="status" aria-live="polite"></p>
 <div class="seg" id="ba" role="group" aria-label="直す前と後を見比べる" hidden><button data-v="old">前</button><button data-v="new">後</button></div>
-<p id="tag" hidden></p><button id="swb" hidden><svg aria-hidden="true"><use href="#i-rub"/></svg><span></span></button>
-<style>@media(max-width:699px){#msg{bottom:66px}}#swb{position:absolute;left:12px;top:12px;z-index:3;width:76px;height:76px;min-height:0;padding:0;border-radius:50%;flex-direction:column;gap:1px;font-size:12px;line-height:1.2;background:#0d0d0d;color:#fff;box-shadow:0 0 0 3px #fff;touch-action:none;-webkit-touch-callout:none}#swb[hidden]{display:none}#swb svg{width:28px;height:28px}#swb.er{background:#d20047}.left #swb{left:auto;right:12px}</style>
+<p id="tag" hidden></p><button id="swb" hidden><svg aria-hidden="true"><use href="#i-rub"/></svg><span></span></button><div id="hist" role="group" aria-label="取り消し" hidden><button id="undo" aria-label="元に戻す"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button><button id="redo" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/></svg></button></div>
+<style>@media(max-width:699px){#msg{bottom:66px}}#swb{position:absolute;left:12px;top:12px;z-index:3;width:76px;height:76px;min-height:0;padding:0;border-radius:50%;flex-direction:column;gap:1px;font-size:12px;line-height:1.2;background:#0d0d0d;color:#fff;box-shadow:0 0 0 3px #fff;touch-action:none;-webkit-touch-callout:none}#swb[hidden]{display:none}#swb svg{width:28px;height:28px}#swb.er{background:#d20047}.left #swb{left:auto;right:12px}
+#hist{position:absolute;left:12px;top:12px;z-index:3;width:76px;display:grid;justify-items:center;gap:8px}#hist[hidden],.empty #hist{display:none}#swb:not([hidden])~#hist{top:102px}.left #hist{left:auto;right:12px}
+#hist button{width:54px;height:54px;min-height:0;padding:0;border-radius:50%;background:#fff;color:#0d0d0d;box-shadow:0 0 0 1.5px #0d0d0d;opacity:1;touch-action:manipulation}#hist button:disabled{color:#a3a3a3;box-shadow:0 0 0 1.5px #b5b5b5}
+@media(max-width:480px){#hist button{width:46px;height:46px}#hist{gap:6px}}@media(max-height:560px){#hist{display:flex;width:auto}}</style>
 <div id="emp" hidden><h2>線画を入れて始めます</h2><p>写真・スキャン・PSDから線だけを取り出します。</p><label class="file main"><input type="file" id="f-first" accept="image/*,.psd,.psb,image/vnd.adobe.photoshop,image/x-photoshop,application/x-photoshop,application/photoshop,application/octet-stream">画像を選ぶ</label><button id="empw">作品ファイルを読み込む</button></div>
-<style>#emp{position:absolute;inset:0;margin:auto;width:min(400px,calc(100% - 32px));height:max-content;background:var(--bg);border-radius:14px;padding:24px;display:grid;gap:12px;text-align:center}#emp[hidden]{display:none}#emp h2{margin:0;font-size:20px}#emp p{margin:0 0 6px}#emp .file{min-height:54px;font-size:17px}#emp .file:focus-within{outline:3px solid #009ca8;outline-offset:2px}.empty main{grid-template:minmax(0,1fr)/minmax(0,1fr)!important}.empty #stage{grid-area:1/1!important}.empty .bar,.empty aside,.empty nav{display:none!important}#newt small{font-size:12px;font-weight:500;color:var(--sub)}#adj{width:100%;margin-bottom:14px}</style><i id="tip" hidden></i>
+<style>#emp{position:absolute;inset:0;margin:auto;width:min(400px,calc(100% - 32px));height:max-content;background:var(--bg);border-radius:14px;padding:24px;display:grid;gap:12px;text-align:center}#emp[hidden]{display:none}#emp h2{margin:0;font-size:20px}#emp p{margin:0 0 6px}#emp .file{min-height:54px;font-size:17px}#emp .file:focus-within{outline:3px solid #009ca8;outline-offset:2px}.empty main{grid-template:minmax(0,1fr)/minmax(0,1fr)!important}.empty #stage{grid-area:1/1!important}.empty aside,.empty nav{display:none!important}#newt small{font-size:12px;font-weight:500;color:var(--sub)}#adj{width:100%;margin-bottom:14px}</style><i id="tip" hidden></i>
 <style>#tip{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2}#tip[hidden]{display:none}#tip::before{content:"";position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#d20047;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #0d0d0d}#tip.c::before{left:-8px;top:-8px;width:16px;height:16px;background:var(--c)}#tip.b::before{left:-3px;top:-3px;width:6px;height:6px;box-shadow:0 0 0 1.5px #fff}#tip.no::before{background:linear-gradient(to top right,#fff 42%,#fe241b 42% 58%,#fff 58%)}</style>
-</div>
-<div class="bar" role="toolbar" aria-label="表示と取り消し">
-<div id="hist"><button id="undo" aria-label="元に戻す"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a5 5 0 0 1 0 10h-3"/></svg></button><button id="redo" aria-label="やり直す"><svg viewBox="0 0 24 24"><path d="m15 6 5 5-5 5M20 11H10a5 5 0 0 0 0 10h3"/></svg></button></div>
-<div class="eyes" id="eyes"><button id="seeb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"/><path class="no" d="M4 20 20 4"/></svg><span id="seet"></span></button><button id="bgb" aria-haspopup="dialog"><i id="bgi"></i>背景</button><button id="mkb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"/><path class="no" d="M4 20 20 4"/></svg>印</button></div>
-<div class="zoom"><button id="kbb" aria-haspopup="dialog" aria-label="ショートカットキーの一覧" title="ショートカットキーの一覧"><svg viewBox="0 0 24 24"><path d="M2.500 6h19v12h-19zM6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7 14h10"/></svg></button><button id="side" aria-label="パネルの左右を入れ替える"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM15 5v14M11 10l-2.500 2.500L11 15"/></svg></button><button id="rotb" aria-label="絵を右に90°回す" title="絵を右に90°回す"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7"/></svg></button><button id="zout" aria-label="縮小"><svg><use href="#i-minus"/></svg></button><button id="zin" aria-label="拡大"><svg><use href="#i-plus"/></svg></button><button id="zfit" aria-label="全体を表示"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div>
 </div>
 <style>
 aside{--pb:16px;overflow-y:auto;padding:0 16px;border-left:1px solid var(--rule)}
-section{min-height:100%;display:flex;flex-direction:column;gap:14px;padding-top:14px}
+section{flex:1 0 auto;display:flex;flex-direction:column;gap:14px;padding-top:14px}
 section>*{flex:none}
 .pane{flex:1 0 auto;display:flex;flex-direction:column;gap:14px}.pane>*{flex:none}
 .subs{position:sticky;top:0;z-index:3;display:flex;background:var(--bg);margin:-14px -16px 0;padding:0 8px;border-bottom:1px solid var(--rule)}
@@ -145,19 +145,20 @@ summary::after{content:"";width:9px;height:9px;border:solid currentColor;border-
 .rl.ban{display:none;justify-content:space-between;background:var(--on);color:#fff;font-size:15px;padding:6px 14px}.rl.ban.need{display:flex}
 .rl.ft{display:none}.rl.ft.need{display:inline-flex}
 /* 縦長: 絵を上に大きく、パネルは下。広ければパネルの中を2列に */
-main{grid-template:minmax(0,1fr) auto 43dvh/minmax(0,1fr)}
-aside{grid-column:1;grid-row:3;border-left:0;border-top:1px solid var(--rule);container-type:inline-size}
+main{grid-template:minmax(0,1fr) 43dvh/minmax(0,1fr)}
+aside{display:flex;flex-direction:column;grid-column:1;grid-row:2;border-left:0;border-top:1px solid var(--rule);container-type:inline-size}
 .cols,.cols>div{display:contents}
 @media(max-width:699px){section,.pane{gap:12px}}
-@media(min-width:700px){main{grid-template-rows:minmax(0,1fr) auto clamp(300px,34dvh,430px)}.sw{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}.bar{padding:6px 14px}.bar button{min-width:46px}}
-@container(min-width:620px){.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}.cols>div{display:flex;flex-direction:column;gap:14px}.cols>div>*{flex:none}.subs button{flex:0 1 auto;padding:6px 26px}.subs{padding:0 8px}.foot{justify-content:flex-end}.foot button,.foot .file{flex:0 1 auto!important;min-width:200px}}
+@media(min-width:700px){main{grid-template-rows:minmax(0,1fr) clamp(300px,34dvh,430px)}.sw{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}}
+@container(min-width:620px){.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}.cols>div{display:flex;flex-direction:column;gap:14px}.cols>div>*{flex:none}#top{flex-wrap:nowrap}#top .subs{flex:none}.subs button{flex:none;padding:6px clamp(8px,2.2cqw,26px)}.foot{justify-content:flex-end}.foot button,.foot .file{flex:0 1 auto!important;min-width:200px}}
 /* 横長: パネルは横。左右は入れ替えられる */
 #side{display:none}
-@media(min-aspect-ratio:1/1) and (min-width:560px){main{grid-template:minmax(0,1fr) auto/minmax(0,1fr) clamp(320px,31vw,384px)}aside{grid-column:2;grid-row:1/3;border-top:0;border-left:1px solid var(--rule)}#side{display:inline-flex}
-.left main{grid-template-columns:clamp(320px,31vw,384px) minmax(0,1fr)}.left aside{grid-column:1;border-left:0;border-right:1px solid var(--rule)}.left #stage,.left .bar{grid-column:2}}
-@media(max-width:374px){.bar button{min-width:34px;padding:0 5px}}
+@media(min-aspect-ratio:1/1) and (min-width:560px){main{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(320px,31vw,384px)}aside{grid-column:2;grid-row:1;border-top:0;border-left:1px solid var(--rule)}#side{display:inline-flex}
+.left main{grid-template-columns:clamp(320px,31vw,384px) minmax(0,1fr)}.left aside{grid-column:1;border-left:0;border-right:1px solid var(--rule)}.left #stage{grid-column:2}}
 </style>
 <aside>
+<div id="top"><div class="subs" role="group" aria-label="線の直し方" id="clmode"><button data-v="cand">自動で直す</button><button data-v="hand">手で描く</button><button data-v="soft">なめらか</button><button data-v="done"></button></div><div class="subs" role="group" aria-label="塗り方" id="psub"><button data-v="one">選んで塗る</button><button data-v="hand">手で塗る</button><button data-v="auto">おまかせ</button><button data-v="rule">ルール</button><button data-v="pal">パレット</button></div><div class="zoom" role="toolbar" aria-label="表示"><button id="kbb" aria-haspopup="dialog" aria-label="ショートカットキーの一覧" title="ショートカットキーの一覧"><svg viewBox="0 0 24 24"><path d="M2.500 6h19v12h-19zM6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7 14h10"/></svg></button><button id="side" aria-label="パネルの左右を入れ替える"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM15 5v14M11 10l-2.500 2.500L11 15"/></svg></button><button id="rotb" aria-label="絵を右に90°回す" title="絵を右に90°回す"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.300 5.700M20 4v7h-7"/></svg></button><button id="zout" aria-label="縮小"><svg><use href="#i-minus"/></svg></button><button id="zin" aria-label="拡大"><svg><use href="#i-plus"/></svg></button><button id="zfit" aria-label="全体を表示"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button></div></div>
+<div class="foot" id="ef"><div class="eyes" id="eyes"><button id="seeb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"/><path class="no" d="M4 20 20 4"/></svg><span id="seet"></span></button><button id="bgb" aria-haspopup="dialog"><i id="bgi"></i>背景</button><button id="mkb"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye"/><path class="no" d="M4 20 20 4"/></svg>印</button></div></div>
 <section id="p-cut" role="tabpanel" aria-labelledby="t-cut" hidden>
 <div class="cols"><div>
 <label class="file" id="srcl"><input type="file" id="f-src" accept="image/*"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg><span id="srct">写真・スキャンを選ぶ</span></label>
@@ -176,7 +177,6 @@ aside{grid-column:1;grid-row:3;border-left:0;border-top:1px solid var(--rule);co
 
 <section id="p-clean" role="tabpanel" aria-labelledby="t-clean" hidden>
 <button id="adj" hidden>うまく取れていないとき：線の濃さと範囲を調整</button>
-<div class="subs" role="group" aria-label="線の直し方" id="clmode"><button data-v="cand">自動で直す</button><button data-v="hand">手で描く</button><button data-v="soft">なめらか</button><button data-v="done"></button></div>
 <div class="cols"><div>
 <div class="seg tools" role="group" aria-label="道具" id="cltools"><button data-v="pick" class="sel"><svg><use href="#i-tap"/></svg><span id="pickn">1つずつ</span></button><button data-v="area" class="sel"><svg><use href="#i-lasso"/></svg>範囲で</button><button data-v="draw" class="hnd"><svg><use href="#i-pen"/></svg>鉛筆</button><button data-v="wipe" class="hnd"><svg><use href="#i-rub"/></svg>消しゴム</button></div>
 <p class="hint" id="clhint"></p>
@@ -214,7 +214,6 @@ aside{grid-column:1;grid-row:3;border-left:0;border-top:1px solid var(--rule);co
 </section>
 
 <section id="p-paint" role="tabpanel" aria-labelledby="t-paint">
-<div class="subs" role="group" aria-label="塗り方" id="psub"><button data-v="one">選んで塗る</button><button data-v="hand">手で塗る</button><button data-v="auto">おまかせ</button><button data-v="rule">ルール</button><button data-v="pal">パレット</button></div>
 <button class="rl ban"><span>線が変わりました</span><span class="row" style="gap:6px"><svg><use href="#i-re"/></svg>色をリロード</span></button>
 
 <div class="pane" data-sub="one" hidden>
@@ -320,7 +319,7 @@ aside{grid-column:1;grid-row:3;border-left:0;border-top:1px solid var(--rule);co
 <div class="row" style="flex-wrap:nowrap"><input type="text" id="palname" placeholder="パレットの名前" aria-label="パレットの名前" maxlength="30"><button id="palsave" style="flex:none">今の色を保存</button></div>
 <p class="hint">パレットはこのブラウザに残ります。</p></div></details>
 </div></div>
-<div class="foot" style="flex-wrap:nowrap"><label class="c" for="paladd" style="flex:none;font-size:14px"><input type="checkbox" id="paladd">今の色に足す</label><label class="file main" style="flex:1;min-height:48px;padding:6px 8px;font-size:15px"><input type="file" id="f-pal" accept="image/*">色見本の画像を読み取る</label></div>
+<div class="foot"><label class="c" for="paladd" style="flex:none;font-size:14px"><input type="checkbox" id="paladd">今の色に足す</label><label class="file main" style="flex:1 0 auto;white-space:nowrap;min-height:48px;padding:6px 8px;font-size:15px"><input type="file" id="f-pal" accept="image/*">色見本の画像を読み取る</label></div>
 </div>
 </section>
 
@@ -744,7 +743,7 @@ function solve(pk,seed,mode,todo,now){
 function sync(){synced={line,pen:rle(pen),gap:+$('gap').value};needLine=true;needUI()}
 const sameRle=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
 const moved=()=>!!synced&&(synced.line!==line||synced.gap!==+$('gap').value||!sameRle(synced.pen,rle(pen)));
-function needUI(){if(!line||!synced)return;const m=moved()&&paint.some(v=>v);document.querySelectorAll('.rl').forEach(b=>b.classList.toggle('need',m));const f=$('clfoot');f.hidden=clMode!=='done'&&!brushing()||brushing()&&!m;$('sfrl').hidden=!m}
+function needUI(){if(!line||!synced)return;const m=moved()&&paint.some(v=>v);document.querySelectorAll('.rl').forEach(b=>b.classList.toggle('need',m));const f=$('clfoot');f.hidden=clMode!=='done'&&!brushing()||brushing()&&!m;$('sfrl').hidden=!m;footEyes()}
 async function reload(){
  settle();
  if(!line)return say('先に画像を選んでください');if(!paint.some(v=>v))return say('まだ色がありません。塗ってから使ってください');
@@ -815,7 +814,7 @@ function stopBlink(){clearTimeout(blT);before=false;tag()}
 function tag(){const on=before||blT&&blinking;$('tag').hidden=!on;$('tag').textContent=clMode==='soft'?(before?'なめらかなし':'なめらか'):before?'掃除前':'掃除後';$('tag').classList.toggle('new',!before);eyes();draw()}
 let blinking=false;function blink(){clearTimeout(blT);if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;let n=0;blinking=true;const go=()=>{before=n%2===0;if(n++>=6){before=false;blinking=false;blT=0;return tag()}tag();blT=setTimeout(go,650)};go()}
 function swUI(){const b=$('swb'),on=tab==='clean'&&brushing()&&!!line,e=clTool==='wipe';b.hidden=!on;if(!on)return;b.className=e?'er':'';b.querySelector('use').setAttribute('href',e?'#i-rub':'#i-pen');b.lastChild.textContent=e?'消しゴム':'鉛筆';b.setAttribute('aria-label',e?'今は消しゴム。押すと鉛筆に持ち替え':'今は鉛筆。押すと消しゴムに持ち替え')}
-function cleanUI(){swUI();$('adj').hidden=!adjOk();const dn=done();if(clMode==='done'&&tab==='clean'&&line&&!dn.length){clMode='cand';ci=-1}const D=clMode==='done';const B=brushing();const Z=clMode==='soft';$('pickn').textContent=Z?'全体':'1つずつ';softUI();$('p-clean').className=(D?'is-done':Z?'is-soft':'is-cand')+(B?' is-draw':'');brushUI();$('clmode').lastElementChild.textContent=`直した所 ${dn.length}`;$('clmode').lastElementChild.disabled=!dn.length;[...$('clmode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(B?'hand':clMode)));needUI();$('clarea').hidden=clTool!=='area';$('cln').textContent=cPolys.length&&line&&clTool==='area'?(Z?'範囲を選択中':D?`範囲に${dn.filter(hit).length}か所`:`範囲に${act().filter(c=>inArea(cPolys,c)).length}か所`):'範囲は未選択';for(const i of['cl-on','cl-off','cl-back','cl-fix','cl-none'])$(i).disabled=!cPolys.length;const a=act(),n=a.filter(c=>c.on).length;for(const k of['gap','spur','dust']){$('kn-'+k).textContent=cands.filter(c=>c.t===k).length+'か所';$('ko-'+k).textContent=$('kl-'+k).value+'px まで'}
+function cleanUI(){swUI();footEyes();$('adj').hidden=!adjOk();const dn=done();if(clMode==='done'&&tab==='clean'&&line&&!dn.length){clMode='cand';ci=-1}const D=clMode==='done';const B=brushing();const Z=clMode==='soft';$('pickn').textContent=Z?'全体':'1つずつ';softUI();$('p-clean').className=(D?'is-done':Z?'is-soft':'is-cand')+(B?' is-draw':'');brushUI();$('clmode').lastElementChild.textContent=`直した所 ${dn.length}`;$('clmode').lastElementChild.disabled=!dn.length;[...$('clmode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(B?'hand':clMode)));needUI();$('clarea').hidden=clTool!=='area';$('cln').textContent=cPolys.length&&line&&clTool==='area'?(Z?'範囲を選択中':D?`範囲に${dn.filter(hit).length}か所`:`範囲に${act().filter(c=>inArea(cPolys,c)).length}か所`):'範囲は未選択';for(const i of['cl-on','cl-off','cl-back','cl-fix','cl-none'])$(i).disabled=!cPolys.length;const a=act(),n=a.filter(c=>c.on).length;for(const k of['gap','spur','dust']){$('kn-'+k).textContent=cands.filter(c=>c.t===k).length+'か所';$('ko-'+k).textContent=$('kl-'+k).value+'px まで'}
  $('c-go').textContent=n?`まとめて掃除（${n}か所）`:'まとめて掃除';$('c-view').disabled=!n;$('c-go').disabled=cleaning||!line||!n&&!$('c-sm').checked;{const d=tab==='clean'&&line?doubts().length:0;$('rvcard').hidden=!d||!!rev;$('rvc').textContent=`迷った所が${d}か所`}$('p-clean').classList.toggle('is-rev',!!rev);const it=D?dn:a,c=it[ci];$('c-prev').disabled=$('c-next').disabled=!it.length;$('c-pos').textContent=c?`${ci+1} / ${it.length} ${D?(c.add?'足した':'消した'):{gap:'すき間',spur:'はみ出し',dust:'ゴミ'}[c.t]}`:it.length?`${D?'直した所':'候補'} ${it.length}か所`:'候補なし';$('c-tog').hidden=!c;$('c-tog').textContent=D?'ここを元の線に戻す':c&&!c.on?'この候補も直す':'この候補を外す';$('c-orig').disabled=!line||line===orig;$('clhint').textContent=clMode==='soft'&&!brushing()?(clTool==='area'?'なめらかにしたい所を囲みます。「外す」で囲むと、範囲から一部を外せます。':'絵ぜんぶの線をなめらかにします。角、線の端、黒く塗った所は形を残します。'):{pick:D?'丸の所が変わった所です。タップで1か所ずつ元に戻せます。':'色つきの丸が直す所です。タップで外せます。灰色は迷った所です。',area:D?'元に戻したい所を囲みます。「外す」で囲むと、範囲から一部を外せます。':'直したい所を囲みます。「外す」で囲むと、範囲から一部を外せます。',draw:bz.jo?'線の端から描くと、同じ太さで伸びます。':'なぞった所に線を描きます。',wipe:'なぞった線だけを消します。色は残ります。'}[clTool]}
 function toggle(c){c.on=!c.on;nope.set(c.key,c.on);cleanUI();draw()}
 function jump(d){const a=items();if(!a.length)return;fitted=false;ci=(ci+d+a.length)%a.length;const c=a[ci],w=cv.clientWidth,h=cv.clientHeight;view.s=Math.min(6,Math.max(2,Math.min(w,h)/160));if(c.x1!==undefined)view.s=Math.max(.2,Math.min(view.s,(w-60)/(c.x1-c.x0+1),(h-90)/(c.y1-c.y0+1)));view.x=w/2-c.x*view.s;view.y=h/2-c.y*view.s;cleanUI();draw();if(clMode==='done'){$('msg').classList.remove('show');show('line');blink()}}
@@ -1056,7 +1055,9 @@ let rq=0;function draw(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;paintView()})
 // 画面を開くたびに決まった表示に戻す: 線を直す=線だけ、色を塗る=線と色。主役のほうは隠せない
 const seeOf=t=>t==='clean'?'line':'both';let seeM=seeOf(tab);
 const vis={mk:true},eyed=()=>tab==='clean'||tab==='paint'||tab==='pal',see=k=>!eyed()||(k==='mk'?vis.mk:seeM==='both'||seeM===k);
-function eyes(){$('eyes').hidden=!eyed();$('ba').hidden=tab!=='clean'||!line||(clMode==='soft'&&!brushing()?!sfn.C&&!soft:line===orig);[...$('ba').children].forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='old')===before));{const c=tab==='clean',n=c?'色':'線',on=see(c?'col':'line'),b=$('seeb');$('seet').textContent=n;b.setAttribute('aria-pressed',on);b.title=on?`${n}を隠す`:`${n}を表示`;b.setAttribute('aria-label',`${n}を表示`)}const m=$('mkb');m.hidden=tab!=='clean';$('bgb').hidden=tab!=='paint';m.setAttribute('aria-pressed',vis.mk);m.title=vis.mk?'印を隠す':'印を表示'}
+// 「色」「印」は、いま出ている一番下の列の左端に置く。その列がない画面では、専用の列を出す
+let efQ=0;function footEyes(){if(efQ)return;efQ=requestAnimationFrame(()=>{efQ=0;const p=$('p-'+tab),e=$('eyes'),f=$('ef');if(!p||!eyed())return;const t=[...p.querySelectorAll('.foot')].find(x=>x!==f&&x.getClientRects().length)||f;if(t===f&&f.parentNode!==p)p.append(f);if(e.parentNode===t)return;const a=document.activeElement,h=e.contains(a);t.prepend(e);if(h)a.focus({preventScroll:true})})}
+function eyes(){footEyes();$('eyes').hidden=!eyed();$('ba').hidden=tab!=='clean'||!line||(clMode==='soft'&&!brushing()?!sfn.C&&!soft:line===orig);[...$('ba').children].forEach(b=>b.setAttribute('aria-pressed',(b.dataset.v==='old')===before));{const c=tab==='clean',n=c?'色':'線',on=see(c?'col':'line'),b=$('seeb');$('seet').textContent=n;b.setAttribute('aria-pressed',on);b.title=on?`${n}を隠す`:`${n}を表示`;b.setAttribute('aria-label',`${n}を表示`)}const m=$('mkb');m.hidden=tab!=='clean';$('bgb').hidden=tab!=='paint';m.setAttribute('aria-pressed',vis.mk);m.title=vis.mk?'印を隠す':'印を表示'}
 // 隠れている物に手を加えたときは、その場だけ両方を表示する（選んだ位置の記録は変えない）
 function show(k){if(see(k))return;if(k==='mk')vis.mk=true;else seeM='both';eyes();draw()}
 function drawBrush(){const st=drag?.brush&&clTool==='draw'?drag.brush:null,q=st?st.at(-1):hover,u=1/view.s;const jn=drag?.join?shape(drag,drag.rest):null,dot=(k,l)=>{if(!k)return;const R=Math.max(k.w/2+4*u,9*u);cx.beginPath();cx.arc(k.x+.5,k.y+.5,R,0,7);cx.strokeStyle='#fff';cx.lineWidth=5*u;cx.stroke();cx.strokeStyle='#009ca8';cx.lineWidth=2.5*u;cx.stroke()};
@@ -1064,7 +1065,7 @@ function drawBrush(){const st=drag?.brush&&clTool==='draw'?drag.brush:null,q=st?
  if(drag?.join){dot(drag.from);dot(jn?.near)}else if(!drag&&hover&&clTool==='draw'&&bz.jo)dot(probe(hover,reach()));
  const c=q||(demoT?img([cv.clientWidth/2,cv.clientHeight/2]):null);if(!c||drag?.pen&&clTool==='draw')return;for(const[k,l]of[['#fff',4],['#d20047',2]]){cx.strokeStyle=k;cx.lineWidth=l*u;cx.beginPath();cx.arc(c[0],c[1],Math.max((jn?jn.w1:drag?.from?drag.from.w:bw())/2,2*u),0,7);cx.stroke()}
  if(!drag?.touch||!q)return; // 指で隠れる所を隅に拡大
- const R=52,z=2,w=cv.clientWidth,px=q[0]*view.s+view.x,py=q[1]*view.s+view.y,X=px>w/2?R+12:w-R-12,Y=($('swb').hidden?12:100)+R;cx.save();cx.setTransform(dpr,0,0,dpr,0,0);cx.beginPath();cx.arc(X,Y,R,0,7);cx.save();cx.clip();cx.fillStyle='#fff';cx.fillRect(X-R,Y-R,2*R,2*R);const r=R/z;cx.drawImage(cv,(px-r)*dpr,(py-r)*dpr,2*r*dpr,2*r*dpr,X-R,Y-R,2*R,2*R);cx.restore();cx.lineWidth=3;cx.strokeStyle='#0d0d0d';cx.stroke();cx.restore()}
+ const R=52,z=2,w=cv.clientWidth,px=q[0]*view.s+view.x,py=q[1]*view.s+view.y,L=document.body.classList.contains('left'),X=px>w/2?R+(L?12:104):w-R-(L?104:12),Y=R+12;cx.save();cx.setTransform(dpr,0,0,dpr,0,0);cx.beginPath();cx.arc(X,Y,R,0,7);cx.save();cx.clip();cx.fillStyle='#fff';cx.fillRect(X-R,Y-R,2*R,2*R);const r=R/z;cx.drawImage(cv,(px-r)*dpr,(py-r)*dpr,2*r*dpr,2*r*dpr,X-R,Y-R,2*R,2*R);cx.restore();cx.lineWidth=3;cx.strokeStyle='#0d0d0d';cx.stroke();cx.restore()}
 let mA,mB;function drawArea(){ // 足した範囲と外した範囲を順に重ねて見せる
  if(!cPolys.length)return;const w=cv.width,h=cv.height;if(!mA||mA.width!==w||mA.height!==h){mA=mk(w,h);mB=mk(w,h)}const T=cx.getTransform(),a=mA.getContext('2d'),b=mB.getContext('2d');for(const g of[a,b]){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,w,h)}a.setTransform(T);a.fillStyle='#fac900';
  for(const p of cPolys){a.beginPath();p.forEach((q,i)=>i?a.lineTo(...q):a.moveTo(...q));a.closePath();a.globalCompositeOperation=p.sub?'destination-out':'source-over';a.fill()}
@@ -1191,12 +1192,12 @@ $('palsave').onclick=()=>{const n=$('palname').value.trim();if(!n)return say('�
 $('palrm').onclick=()=>{const n=$('palsel').value.slice(2);delete mine[n];LS.set('nuri.pals',mine);palList();say(`「${n}」を削除しました`)};
 
 /* ---------- 画面の操作 ---------- */
-let psub='hand';function sub(v){if(v==='one'){if(tool!=='one')toolKeep=tool;tool='one'}else if(tool==='one')tool=toolKeep;psub=v;dropOn=false;segs();selInfo();oneUI();document.querySelectorAll('[data-sub]').forEach(p=>p.hidden=p.dataset.sub!==v);[...$('psub').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));document.querySelector('aside').scrollTop=0;draw()}
+let psub='hand';function sub(v){if(v==='one'){if(tool!=='one')toolKeep=tool;tool='one'}else if(tool==='one')tool=toolKeep;psub=v;dropOn=false;segs();selInfo();oneUI();document.querySelectorAll('[data-sub]').forEach(p=>p.hidden=p.dataset.sub!==v);footEyes();[...$('psub').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));document.querySelector('aside').scrollTop=0;draw()}
 const HT={one:'',fill:'線で囲まれた所をタップすると塗れます。',swap:'タップした色を、選んだ色に全部替えます。',area:'囲んで選びます。タップでも足し外しできます。',pen:'線のない所に色の境目を引きます。',unpen:'引いた境目をなぞって消します。'},
 HC={lasso:'いらない所が写っているときだけ、使う所を囲みます。',rect:'対角にドラッグして四角く囲みます。',rub:'いらない線をなぞって消します。',move:'ドラッグで移動、2本指で拡大します。'};
 function segs(){const f=(i,v)=>$(i).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));f('tools',tool);f('cuttools',cutTool);f('cutview',cutView);f('cltools',clTool);f('clshape',clShape);cleanUI();f('areashape',areaShape);f('r-lv',String(rule.lv));f('r-lim',rule.lim?'1':'0');f('areaop',areaOp);f('clop',areaOp);$('areabox').hidden=tool!=='area';$('toolhint').textContent=HT[tool];$('toolhint').hidden=tool==='area'&&!!sel;$('cuthint').textContent=HC[cutTool]}
 function outs(){$('thr-o').textContent=$('thr').value;$('dust-o').textContent=+$('dust').value?$('dust').value+'px未満':'しない';$('gap-o').textContent=+$('gap').value?$('gap').value*2+'pxまで':'しない'}
-function go(t){if(rev)revEnd('drop');settle();if(t!==tab)document.querySelector('aside').scrollTop=0;const keep=eyed();if(t!==tab)seeM=seeOf(t);tab=t;clearTimeout(blT);before=blinking=false;$('tag').hidden=true;for(const b of document.querySelectorAll('nav button')){const on=b.dataset.tab===t;if(b.id==='t-cut')b.hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('p-'+b.dataset.tab).hidden=!on}$('hist').hidden=t!=='paint'&&t!=='clean';if(t==='clean'){cleanUI();setTimeout(()=>scan(true),0)}if(t==='cut'){cutUI();if(S&&!S.a)extract()}if(t==='save'){saveUI();saveThumbs()}eyes();if(keep&&eyed()&&!fitted)draw();else fit();if(t==='paint'&&recs.some(x=>!pics.has(x.id))){clearTimeout(picT);picT=setTimeout(pictures,300)}}
+function go(t){if(rev)revEnd('drop');settle();if(t!==tab)document.querySelector('aside').scrollTop=0;const keep=eyed();if(t!==tab)seeM=seeOf(t);tab=t;clearTimeout(blT);before=blinking=false;$('tag').hidden=true;for(const b of document.querySelectorAll('nav button')){const on=b.dataset.tab===t;if(b.id==='t-cut')b.hidden=!on;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('p-'+b.dataset.tab).hidden=!on}$('hist').hidden=t!=='paint'&&t!=='clean';$('clmode').hidden=t!=='clean';$('psub').hidden=t!=='paint';if(t==='clean'){cleanUI();setTimeout(()=>scan(true),0)}if(t==='cut'){cutUI();if(S&&!S.a)extract()}if(t==='save'){saveUI();saveThumbs()}eyes();if(keep&&eyed()&&!fitted)draw();else fit();if(t==='paint'&&recs.some(x=>!pics.has(x.id))){clearTimeout(picT);picT=setTimeout(pictures,300)}}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab)};
 document.querySelector('nav').onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;const b=[...document.querySelectorAll('nav button')].filter(x=>!x.hidden),n=b[(b.findIndex(x=>x.dataset.tab===tab)+d+b.length)%b.length];go(n.dataset.tab);n.focus()};
 const seg=(i,f)=>$(i).onclick=e=>{const b=e.target.closest('button');if(b){f(b.dataset.v);segs();draw()}};
@@ -1554,7 +1555,7 @@ async function start(){
  await sample()}
 let boot=false;const empOk=()=>boot&&(ready&&!running||/^(err|off)$/.test($('cl').dataset.s));async function sample(){boot=true;S=null;go('paint');$('msg').classList.remove('show')}
 $('f-first').onchange=e=>takeSrc(e,'new');$('empw').onclick=()=>$('f-imp').click();
-document.querySelector('aside').addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&(penId!==null||performance.now()-penT<200)){const b=e.target.closest('button,label');if(b){const f=v=>{v.preventDefault();v.stopPropagation()};b.addEventListener('click',f,{capture:true,once:true});setTimeout(()=>b.removeEventListener('click',f,true),700)}}},true);
+for(const el of[document.querySelector('aside'),$('hist')])el.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&(penId!==null||performance.now()-penT<200)){const b=e.target.closest('button,label');if(b){const f=v=>{v.preventDefault();v.stopPropagation()};b.addEventListener('click',f,{capture:true,once:true});setTimeout(()=>b.removeEventListener('click',f,true),700)}}},true);
 const rz=new ResizeObserver(resized);rz.observe($('stage'));
 start().finally(connect);
 }
