@@ -13,7 +13,7 @@ elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!in_array($site, ['same-origin', 'none'], true)) { http_response_code(403); $msg = 'もう一度やり直してください。'; }
     elseif (isset($_POST['out'])) { logout(); header('Location: ./'); exit; }
     elseif ($first) {
-        if (mb_strlen($pw) < 6) $msg = '6文字以上にしてください。';
+        if (mb_strlen($pw) < 4) $msg = '4文字以上にしてください。';
         elseif ($pw !== (string)($_POST['pw2'] ?? '')) $msg = '2つのパスワードが違います。';
         elseif (first_password($pw)) { header('Location: ./'); exit; }
         else $msg = '設定できませんでした。画面を開き直してください。';
@@ -37,6 +37,6 @@ if (logged_in()) {
 <?php if ($msg): ?><p class="e" role="alert"><?= htmlspecialchars($msg) ?></p><?php endif ?>
 <form method="post"><input type="text" name="user" value="paint" autocomplete="username" hidden>
 <?php if ($first): ?><p>はじめに、このツールのパスワードを決めてください。次からはこのパスワードで開きます。</p>
-<label>パスワード（6文字以上）<input type="password" name="pw" autocomplete="new-password" minlength="6" required autofocus></label><label>もう一度<input type="password" name="pw2" autocomplete="new-password" required></label><button>決めて始める</button>
+<label>パスワード（4文字以上）<input type="password" name="pw" autocomplete="new-password" minlength="4" required autofocus></label><label>もう一度<input type="password" name="pw2" autocomplete="new-password" required></label><button>決めて始める</button>
 <?php else: ?><p>一度入れば、この端末では<?= KEEP_DAYS ?>日間そのまま開けます。</p><label>パスワード<input type="password" name="pw" autocomplete="current-password" required autofocus></label><button>開く</button><?php endif ?>
 </form></main></body></html>
