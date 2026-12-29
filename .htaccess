@@ -1,0 +1,13 @@
+# 直接開かせないもの
+<FilesMatch "^(\.|lib\.php$|app\.html$|README\.md$)">
+<IfModule mod_authz_core.c>
+Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+Order allow,deny
+Deny from all
+</IfModule>
+</FilesMatch>
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/json application/manifest+json
+</IfModule>
