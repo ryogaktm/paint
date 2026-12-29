@@ -1090,7 +1090,8 @@ let mA,mB;function drawArea(){ // 足した範囲と外した範囲を順に重�
  cx.save();cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=.33;cx.drawImage(mA,0,0);cx.globalAlpha=1;cx.drawImage(mB,0,0);cx.restore()}
 function loop(p){cx.beginPath();p.forEach((q,i)=>i?cx.lineTo(...q):cx.moveTo(...q));cx.closePath();cx.lineWidth=5/view.s;cx.strokeStyle='#fff';cx.stroke();cx.lineWidth=2.5/view.s;cx.strokeStyle=areaOp==='sub'?'#0d0d0d':'#d20047';cx.setLineDash([8/view.s,6/view.s]);cx.stroke();cx.setLineDash([])}
 // 消しゴムは、動いた所のまわりだけを描き直す
-function paintView(){const d=drag;if(!(tab==='clean'&&d?.brush&&clTool==='wipe'&&!d.touch))return paintAll();
+let rndL=null;function paintView(){if(rndL!==!!line){rndL=!!line;swUI()} // 絵を読み込み終えた時に、丸ボタンの表示を見直す
+const d=drag;if(!(tab==='clean'&&d?.brush&&clTool==='wipe'&&!d.touch))return paintAll();
  const a=d.brush.slice(d.li?d.li-1:0),m=bw()/2*view.s+10,X=a.map(q=>q[0]*view.s+view.x),Y=a.map(q=>q[1]*view.s+view.y),n=[Math.min(...X)-m,Math.min(...Y)-m,Math.max(...X)+m,Math.max(...Y)+m],p=d.pr;d.li=d.brush.length;d.pr=n;
  if(!p)return paintAll();const x=Math.floor(Math.min(n[0],p[0])*dpr),y=Math.floor(Math.min(n[1],p[1])*dpr);cx.save();cx.setTransform(1,0,0,1,0,0);cx.beginPath();cx.rect(x,y,Math.ceil(Math.max(n[2],p[2])*dpr)-x,Math.ceil(Math.max(n[3],p[3])*dpr)-y);cx.clip();paintAll();cx.restore()}
 /* 線の表示: 拡大中は、画面の細かさに合わせて線のふちを作り直す（データは変えない）
