@@ -61,7 +61,7 @@ nav [aria-selected=true]{background:var(--bg)!important;color:var(--ink)}
 <button id="libb" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>作品</span></button>
 <h1>ドローイング着色ツール</h1>
 <nav role="tablist" aria-label="作業の順番">
-<button role="tab" id="t-cut" data-tab="cut" aria-controls="p-cut" hidden>取り込み</button>
+<button role="tab" id="t-cut" data-tab="cut" aria-controls="p-cut" hidden>線の濃さと範囲</button>
 <button role="tab" id="t-clean" data-tab="clean" aria-controls="p-clean">線を直す</button>
 <button role="tab" id="t-paint" data-tab="paint" aria-controls="p-paint">色を塗る</button>
 <button role="tab" id="t-save" data-tab="save" aria-controls="p-save">保存</button>
@@ -90,7 +90,9 @@ main{flex:1;min-height:0;display:grid}
 <canvas id="cv" tabindex="0" role="application" aria-label="作業台。矢印キーで位置を動かし、Enterで塗ります"></canvas>
 <p id="msg" role="status" aria-live="polite"></p>
 <div class="seg" id="ba" role="group" aria-label="直す前と後を見比べる" hidden><button data-v="old">前</button><button data-v="new">後</button></div>
-<p id="tag" hidden></p><i id="tip" hidden></i>
+<p id="tag" hidden></p>
+<div id="emp" hidden><h2>線画を入れて始めます</h2><p>写真・スキャン・PSDから線だけを取り出します。</p><label class="file main"><input type="file" id="f-first" accept="image/*,.psd,.psb,image/vnd.adobe.photoshop,image/x-photoshop,application/x-photoshop,application/photoshop,application/octet-stream">画像を選ぶ</label><button id="empw">作品ファイルを読み込む</button></div>
+<style>#emp{position:absolute;inset:0;margin:auto;width:min(400px,calc(100% - 32px));height:max-content;background:var(--bg);border-radius:14px;padding:24px;display:grid;gap:12px;text-align:center}#emp[hidden]{display:none}#emp h2{margin:0;font-size:20px}#emp p{margin:0 0 6px}#emp .file{min-height:54px;font-size:17px}#emp .file:focus-within{outline:3px solid #009ca8;outline-offset:2px}.empty main{grid-template:minmax(0,1fr)/minmax(0,1fr)!important}.empty #stage{grid-area:1/1!important}.empty .bar,.empty aside,.empty nav{display:none!important}#newt small{font-size:12px;font-weight:500;color:var(--sub)}#adj{width:100%;margin-bottom:14px}</style><i id="tip" hidden></i>
 <style>#tip{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:2}#tip[hidden]{display:none}#tip::before{content:"";position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#d20047;box-shadow:0 0 0 2px #fff,0 0 0 3.5px #0d0d0d}#tip.c::before{left:-8px;top:-8px;width:16px;height:16px;background:var(--c)}#tip.b::before{left:-3px;top:-3px;width:6px;height:6px;box-shadow:0 0 0 1.5px #fff}#tip.no::before{background:linear-gradient(to top right,#fff 42%,#fe241b 42% 58%,#fff 58%)}</style>
 </div>
 <div class="bar" role="toolbar" aria-label="表示と取り消し">
@@ -157,21 +159,22 @@ aside{grid-column:1;grid-row:3;border-left:0;border-top:1px solid var(--rule);co
 <aside>
 <section id="p-cut" role="tabpanel" aria-labelledby="t-cut" hidden>
 <div class="cols"><div>
-<label class="file"><input type="file" id="f-src" accept="image/*"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg><span id="srct">写真・スキャンを選ぶ</span></label>
+<label class="file" id="srcl"><input type="file" id="f-src" accept="image/*"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-3h6l2 3h3v13H4zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg><span id="srct">写真・スキャンを選ぶ</span></label>
 <div class="seg tools" role="group" aria-label="切り取りの道具" id="cuttools"><button data-v="lasso"><svg><use href="#i-lasso"/></svg>囲む</button><button data-v="rect"><svg><use href="#i-rect"/></svg>四角</button><button data-v="rub"><svg><use href="#i-rub"/></svg>消しゴム</button><button data-v="move"><svg><use href="#i-move"/></svg>移動</button></div>
 <p class="hint" id="cuthint"></p>
 <div class="seg" role="group" aria-label="表示" id="cutview"><button data-v="src">元の画像</button><button data-v="line">線だけ</button></div>
 </div><div>
-<details id="cutmore"><summary>うまく取れないとき</summary><div class="in">
+<details id="cutmore"><summary>線の濃さ・ゴミ・影</summary><div class="in">
 <label class="r" for="thr">線の拾いやすさ <output id="thr-o"></output><input type="range" id="thr" min="20" max="95" value="50"></label>
 <label class="r" for="dust">細かいゴミを消す <output id="dust-o"></output><input type="range" id="dust" min="0" max="200" step="5" value="40"></label>
 <label class="c t" for="shade">紙の色や影を消す<input type="checkbox" role="switch" id="shade" checked></label>
 </div></details>
 </div></div>
-<div class="foot"><button id="cutx">やめる</button><button id="cutreset">範囲を戻す</button><button id="cutrep">今の線と差し替え</button><button class="main" id="cutgo">新しい作品にする</button></div>
+<div class="foot"><button id="cutx">やめる</button><button id="cutreset">範囲を戻す</button><button id="cutrep">この線にする</button><button class="main" id="cutgo">新しい作品にする</button></div>
 </section>
 
 <section id="p-clean" role="tabpanel" aria-labelledby="t-clean" hidden>
+<button id="adj" hidden>うまく取れていないとき：線の濃さと範囲を調整</button>
 <div class="subs" role="group" aria-label="線の直し方" id="clmode"><button data-v="cand">自動で直す</button><button data-v="hand">手で描く</button><button data-v="soft">なめらか</button><button data-v="done"></button></div>
 <div class="cols"><div>
 <div class="seg tools" role="group" aria-label="道具" id="cltools"><button data-v="pick" class="sel"><svg><use href="#i-tap"/></svg><span id="pickn">1つずつ</span></button><button data-v="area" class="sel"><svg><use href="#i-lasso"/></svg>範囲で</button><button data-v="draw" class="hnd"><svg><use href="#i-pen"/></svg>鉛筆</button><button data-v="wipe" class="hnd"><svg><use href="#i-rub"/></svg>消しゴム</button></div>
@@ -372,9 +375,9 @@ dialog{max-height:92dvh;overflow:auto}dialog img{display:block;max-width:100%;ma
 </style>
 <dialog id="lib" aria-labelledby="libh"><div class="lh"><h2 id="libh">作品</h2><button id="libx" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div class="lb"><div id="cl" data-s="wait"><i></i><p id="clt" role="status">保存場所につないでいます</p><button id="clr" hidden>もう一度</button></div><section id="now" style="min-height:0" aria-label="今の作品"><canvas id="nowc" width="10" height="7"></canvas><div><label class="f" for="wname"><span>今の作品の名前</span><input type="text" id="wname" maxlength="40" autocomplete="off" spellcheck="false"></label></div>
-<div class="acts" style="grid-column:1/3"><label class="file"><input type="file" id="f-rep" accept="image/*">ドローイング差し替え</label><label class="file"><input type="file" id="f-col" accept="image/*">色の画像差し替え</label><button id="w-dup">複製する</button><button id="w-exp">書き出す</button><button id="w-del" style="grid-column:1/-1">この作品を削除</button></div></section>
+<div class="acts" style="grid-column:1/3"><label class="file"><input type="file" id="f-rep" accept="image/*,.psd,.psb,image/vnd.adobe.photoshop,image/x-photoshop,application/x-photoshop,application/photoshop,application/octet-stream">ドローイング差し替え</label><label class="file"><input type="file" id="f-col" accept="image/*">色の画像差し替え</label><label class="file" style="grid-column:1/-1"><input type="file" id="f-psd" accept=".psd,.psb,image/vnd.adobe.photoshop,image/x-photoshop,application/x-photoshop,application/photoshop,application/octet-stream">Frescoなどで直したPSDを反映</label><button id="w-dup">複製する</button><button id="w-exp">書き出す</button><button id="w-del" style="grid-column:1/-1">この作品を削除</button></div></section>
 <div id="works"></div>
-<div class="acts"><button id="w-all">全部を書き出す</button><label class="file"><input type="file" id="f-imp" accept=".zip,application/zip">作品ファイルを読み込む</label><label class="file" style="grid-column:1/-1"><input type="file" id="f-psd" accept=".psd,.psb,image/vnd.adobe.photoshop,image/x-photoshop,application/x-photoshop,application/photoshop,application/octet-stream">PSDを読み込む（Frescoなど）</label></div>
+<div class="acts"><button id="w-all">全部を書き出す</button><label class="file"><input type="file" id="f-imp" accept=".zip,application/zip">作品ファイルを読み込む</label></div>
 <p class="hint"><span id="libhint"></span></p><button id="lgo" style="justify-self:start;align-self:flex-start">ログアウト</button></div></dialog>
 <style>
 #psdd{width:min(640px,100vw);max-width:100vw;max-height:100dvh;padding:0;border:0;border-radius:14px}#psdd[open]{display:flex;flex-direction:column}
@@ -801,7 +804,7 @@ const done=()=>{if(!line||tab!=='clean')return[];const d=diffs();if(d.key!==fres
 function stopBlink(){clearTimeout(blT);before=false;tag()}
 function tag(){const on=before||blT&&blinking;$('tag').hidden=!on;$('tag').textContent=clMode==='soft'?(before?'なめらかなし':'なめらか'):before?'掃除前':'掃除後';$('tag').classList.toggle('new',!before);eyes();draw()}
 let blinking=false;function blink(){clearTimeout(blT);if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;let n=0;blinking=true;const go=()=>{before=n%2===0;if(n++>=6){before=false;blinking=false;blT=0;return tag()}tag();blT=setTimeout(go,650)};go()}
-function cleanUI(){const dn=done();if(clMode==='done'&&tab==='clean'&&line&&!dn.length){clMode='cand';ci=-1}const D=clMode==='done';const B=brushing();const Z=clMode==='soft';$('pickn').textContent=Z?'全体':'1つずつ';softUI();$('p-clean').className=(D?'is-done':Z?'is-soft':'is-cand')+(B?' is-draw':'');brushUI();$('clmode').lastElementChild.textContent=`直した所 ${dn.length}`;$('clmode').lastElementChild.disabled=!dn.length;[...$('clmode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(B?'hand':clMode)));needUI();$('clarea').hidden=clTool!=='area';$('cln').textContent=cPolys.length&&line&&clTool==='area'?(Z?'範囲を選択中':D?`範囲に${dn.filter(hit).length}か所`:`範囲に${act().filter(c=>inArea(cPolys,c)).length}か所`):'範囲は未選択';for(const i of['cl-on','cl-off','cl-back','cl-fix','cl-none'])$(i).disabled=!cPolys.length;const a=act(),n=a.filter(c=>c.on).length;for(const k of['gap','spur','dust']){$('kn-'+k).textContent=cands.filter(c=>c.t===k).length+'か所';$('ko-'+k).textContent=$('kl-'+k).value+'px まで'}
+function cleanUI(){$('adj').hidden=!adjOk();const dn=done();if(clMode==='done'&&tab==='clean'&&line&&!dn.length){clMode='cand';ci=-1}const D=clMode==='done';const B=brushing();const Z=clMode==='soft';$('pickn').textContent=Z?'全体':'1つずつ';softUI();$('p-clean').className=(D?'is-done':Z?'is-soft':'is-cand')+(B?' is-draw':'');brushUI();$('clmode').lastElementChild.textContent=`直した所 ${dn.length}`;$('clmode').lastElementChild.disabled=!dn.length;[...$('clmode').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(B?'hand':clMode)));needUI();$('clarea').hidden=clTool!=='area';$('cln').textContent=cPolys.length&&line&&clTool==='area'?(Z?'範囲を選択中':D?`範囲に${dn.filter(hit).length}か所`:`範囲に${act().filter(c=>inArea(cPolys,c)).length}か所`):'範囲は未選択';for(const i of['cl-on','cl-off','cl-back','cl-fix','cl-none'])$(i).disabled=!cPolys.length;const a=act(),n=a.filter(c=>c.on).length;for(const k of['gap','spur','dust']){$('kn-'+k).textContent=cands.filter(c=>c.t===k).length+'か所';$('ko-'+k).textContent=$('kl-'+k).value+'px まで'}
  $('c-go').textContent=n?`まとめて掃除（${n}か所）`:'まとめて掃除';$('c-view').disabled=!n;$('c-go').disabled=cleaning||!line||!n&&!$('c-sm').checked;{const d=tab==='clean'&&line?doubts().length:0;$('rvcard').hidden=!d||!!rev;$('rvc').textContent=`迷った所が${d}か所`}$('p-clean').classList.toggle('is-rev',!!rev);const it=D?dn:a,c=it[ci];$('c-prev').disabled=$('c-next').disabled=!it.length;$('c-pos').textContent=c?`${ci+1} / ${it.length} ${D?(c.add?'足した':'消した'):{gap:'すき間',spur:'はみ出し',dust:'ゴミ'}[c.t]}`:it.length?`${D?'直した所':'候補'} ${it.length}か所`:'候補なし';$('c-tog').hidden=!c;$('c-tog').textContent=D?'ここを元の線に戻す':c&&!c.on?'この候補も直す':'この候補を外す';$('c-orig').disabled=!line||line===orig;$('clhint').textContent=clMode==='soft'&&!brushing()?(clTool==='area'?'なめらかにしたい所を囲みます。「外す」で囲むと、範囲から一部を外せます。':'絵ぜんぶの線をなめらかにします。角、線の端、黒く塗った所は形を残します。'):{pick:D?'丸の所が変わった所です。タップで1か所ずつ元に戻せます。':'色つきの丸が直す所です。タップで外せます。灰色は迷った所です。',area:D?'元に戻したい所を囲みます。「外す」で囲むと、範囲から一部を外せます。':'直したい所を囲みます。「外す」で囲むと、範囲から一部を外せます。',draw:bz.jo?'線の端から描くと、同じ太さで伸びます。':'なぞった所に線を描きます。',wipe:'なぞった線だけを消します。色は残ります。'}[clTool]}
 function toggle(c){c.on=!c.on;nope.set(c.key,c.on);cleanUI();draw()}
 function jump(d){const a=items();if(!a.length)return;fitted=false;ci=(ci+d+a.length)%a.length;const c=a[ci],w=cv.clientWidth,h=cv.clientHeight;view.s=Math.min(6,Math.max(2,Math.min(w,h)/160));if(c.x1!==undefined)view.s=Math.max(.2,Math.min(view.s,(w-60)/(c.x1-c.x0+1),(h-90)/(c.y1-c.y0+1)));view.x=w/2-c.x*view.s;view.y=h/2-c.y*view.s;cleanUI();draw();if(clMode==='done'){$('msg').classList.remove('show');show('line');blink()}}
@@ -1066,7 +1069,7 @@ function paintAll(){if(sfc&&!sfcT&&!sfOn())sfcT=setTimeout(sfDrop,15000);
  const w=cv.clientWidth,h=cv.clientHeight;dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
  cx.setTransform(1,0,0,1,0,0);const inkNow=tab==='clean'&&drag?.brush&&clTool==='draw';if(inkNow&&bgC&&bgC.width===cv.width&&bgC.height===cv.height){cx.drawImage(bgC,0,0);cx.setTransform(view.s*dpr,0,0,view.s*dpr,view.x*dpr,view.y*dpr);drawBrush();return}
  cx.clearRect(0,0,cv.width,cv.height);const d=dim();
- if(!d){cx.scale(dpr,dpr);cx.fillStyle=getComputedStyle(document.body).color;cx.font='700 16px "Zen Kaku Gothic New",sans-serif';cx.textAlign='center';cx.fillText('「作品」から画像を選んでください',w/2,h/2);return}
+ if(!d){cx.scale(dpr,dpr);cx.fillStyle=getComputedStyle(document.body).color;cx.font='700 16px "Zen Kaku Gothic New",sans-serif';cx.textAlign='center';const wt=!empOk();$('emp').hidden=wt;document.body.classList.add('empty');if(wt)cx.fillText('作品を読み込んでいます',w/2,h/2);return}if(document.body.classList.contains('empty')){document.body.classList.remove('empty');$('emp').hidden=true}
  cx.setTransform(view.s*dpr,0,0,view.s*dpr,view.x*dpr,view.y*dpr);cx.imageSmoothingEnabled=view.s<2;cx.imageSmoothingQuality='high';
  cx.fillStyle=tab==='cut'||!see('col')?'#fff':paperC();cx.fillRect(0,0,d[0],d[1]);
  if(tab==='cut'){
@@ -1166,7 +1169,7 @@ const seg=(i,f)=>$(i).onclick=e=>{const b=e.target.closest('button');if(b){f(b.d
 seg('tools',v=>tool=v);let lastB='draw';const setCl=v=>{if(v==='draw'||v==='wipe')lastB=v;clTool=v;hover=null;cPolys=[];if(brushing()){if(before||blinking){blinking=false;stopBlink()}}else{settle();if(!base)scan(true,true)}};seg('cltools',setCl);
 $('bw').oninput=e=>{const v=+e.target.value;if(clTool==='wipe')LS.set('nuri.ew',bz.wipe=v);else LS.set('nuri.pw',bz.draw=v);brushUI();clearTimeout(demoT);demoT=setTimeout(()=>{demoT=0;draw()},1000);draw()};
 $('bwauto').onclick=()=>{bz.draw=0;LS.set('nuri.pw',0);brushUI()};$('bst').onchange=e=>bz.st=e.target.checked;$('bne').onchange=e=>LS.set('nuri.neat',bz.neat=e.target.checked);$('c-neat').onclick=neatAll;$('bfi').onchange=e=>LS.set('nuri.finger',bz.fi=e.target.checked);$('side').onclick=()=>{const l=document.body.classList.toggle('left');LS.set('nuri.left',l)};if(LS.get('nuri.left',false))document.body.classList.add('left');$('bjo').onchange=e=>{LS.set('nuri.join',bz.jo=e.target.checked);cleanUI();draw()};$('clmode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;$('p-clean').parentNode.scrollTop=0;if(v==='hand'){setCl(lastB);segs();draw()}else{if(brushing())setCl('pick');setMode(v)}};seg('clshape',v=>clShape=v);for(const i of['areaop','clop'])seg(i,v=>areaOp=v);seg('r-lim',v=>{rule.lim=v==='1';ruleUI()});seg('areashape',v=>areaShape=v);seg('r-lv',v=>{rule.lv=+v;ruleUI()});seg('cuttools',v=>cutTool=v);seg('cutview',v=>cutView=v);
-$('f-src').onchange=e=>takeSrc(e,cutMode);$('f-rep').onchange=e=>takeSrc(e,'rep');$('f-col').onchange=takeColor;$('f-imp').onchange=async e=>{const f=e.target.files[0];if(f)await importWorks(f);e.target.value=''};
+$('f-src').onchange=e=>takeSrc(e,cutMode);$('f-rep').onchange=e=>takeSrc(e,'rep');$('f-col').onchange=takeColor;$('f-imp').onchange=async e=>{const f=e.target.files[0];if(f){await importWorks(f);if(!line&&works.length)await openWork(works[0].id);else if(!line)say($('libh').textContent)}e.target.value=''};
 $('libb').onclick=async()=>{settle();shelf();$('lib').showModal();$('libx').focus({preventScroll:true});await flush();if($('lib').open&&!openMo)shelf()};$('libx').onclick=()=>$('lib').close();$('lib').onclick=e=>{if(e.target===$('lib'))$('lib').close()};$('lib').onclose=()=>openMo=null;
 $('w-dup').onclick=()=>dup(work.id);$('w-exp').onclick=()=>exportWorks([work.id]);$('w-all').onclick=()=>exportWorks(works.map(w=>w.id));
 for(const i of['wname','fname'])$(i).oninput=e=>{work.name=e.target.value.trim()||'名前なし';$(i==='wname'?'fname':'wname').value=e.target.value;store();const b=$('works').querySelector('.on b');if(b)b.textContent=work.name};
@@ -1179,12 +1182,12 @@ async function useCut(rep){
  if(!S)return say('先に画像を選んでください');clearTimeout(exT);extract();const a=S.a,{w,h}=S;let x0=0,y0=0,x1=w-1,y1=h-1;
  if(S.poly){x0=w;y0=h;x1=y1=-1;for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++)if(a[i]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}const m=Math.round(Math.max(w,h)*.01);x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w-1,x1+m);y1=Math.min(h-1,y1+m)}
  if(!a.some(v=>v>110))return say('線が見つかりません。「線の拾いやすさ」を上げてください');
- if(rep&&Date.now()-sure>5000){sure=Date.now();return say('今の線は入れ替わります（色は残ります）。よければもう一度押してください')}sure=0;
+ if(rep&&!adjOk()&&Date.now()-sure>5000){sure=Date.now();return say('今の線は入れ替わります（色は残ります）。よければもう一度押してください')}sure=0;
  say('囲みを調べています',true);await tick();const cw=x1-x0+1,ch=y1-y0+1,o=new Uint8Array(cw*ch);for(let y=0;y<ch;y++)o.set(a.subarray((y+y0)*w+x0,(y+y0)*w+x1+1),y*cw);
  if(rep){ // 色は新しい線の大きさに合わせて引き継ぐ
   settle();const n=cw*ch,oP=paint,oL=line,oW=W,oH=H,p=new Uint8Array(n),q=new Uint8Array(n),had=oP.some(v=>v);for(let y=0;y<ch;y++){const Y=Math.min(oH-1,(y+.5)*oH/ch|0)*oW;for(let x=0;x<cw;x++){const t=Y+Math.min(oW-1,(x+.5)*oW/cw|0),k=y*cw+x;p[k]=oP[t];q[k]=oL[t]}}
-  const g0=grp,b0=bg,w0=W,h0=H;setWork(cw,ch,o,p);bg=b0;grp=okGrp(g0.map(g=>g.map(p=>Math.min(ch-1,Math.floor((p/w0|0)*ch/h0))*cw+Math.min(cw-1,Math.floor(p%w0*cw/w0)))),cw*ch);gseen=null;linkSync();synced={line:q,pen:rle(pen),gap:0};needUI();store(true);tool='fill';segs();sub('hand');go('paint');cutMode='new';cutUI();if(had)await reload();undo=[];redo=[];histBtns();return say(had?'ドローイングを差し替えて、色を合わせました':'ドローイングを差し替えました')}
- if(line){settle();await flush()}addWork(freshName());$('gap').value=0;outs();cols=[null];setWork(cw,ch,o);store(true);tool='fill';segs();cutUI();sub('hand');go('paint');say(`「${work.name}」を作りました。${size.length-1}か所の囲みがあります`)}
+  const g0=grp,b0=bg,w0=W,h0=H;setWork(cw,ch,o,p);bg=b0;grp=okGrp(g0.map(g=>g.map(p=>Math.min(ch-1,Math.floor((p/w0|0)*ch/h0))*cw+Math.min(cw-1,Math.floor(p%w0*cw/w0)))),cw*ch);gseen=null;linkSync();synced={line:q,pen:rle(pen),gap:0};needUI();store(true);tool='fill';segs();sub('hand');S.wid=work.id;go(had?'paint':'clean');cutMode='new';cutUI();if(had)await reload();undo=[];redo=[];histBtns();cleanUI();return say(had?'ドローイングを差し替えて、色を合わせました':'ドローイングを差し替えました')}
+ if(line){settle();await flush()}addWork(freshName());$('gap').value=0;outs();cols=[null];setWork(cw,ch,o);store(true);tool='fill';segs();cutUI();sub('hand');S.wid=work.id;clMode='cand';if(brushing())clTool='pick';segs();go('clean');say(`「${work.name}」を作りました`)}
 for(const k of['gap','spur','dust']){$('k-'+k).onchange=()=>{ci=-1;cleanUI();draw()};$('kl-'+k).oninput=()=>{cleanUI();scan()}}
 $('k-dense').onchange=()=>scan();$('c-go').onclick=cleanAll;$('rv-go').onclick=revStart;$('rv-y').onclick=()=>revAns(true);$('rv-n').onclick=()=>revAns(false);$('rv-b').onclick=()=>{if(rev?.i){rev.i--;revShow()}};$('rv-x').onclick=()=>revEnd();
 // 掃除の設定は、次の絵でも使えるように覚えておく
@@ -1341,7 +1344,7 @@ async function openWork(id){const m=works.find(w=>w.id===id);if(!m)return;if(id=
 /* ---- 作品の棚 ---- */
 let openMo=null;const dday=t=>{const d=new Date(t);return`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
 function shelf(){works.sort((a,b)=>(b.t||0)-(a.t||0));
- $('now').hidden=!line;if(line)thumb($('nowc'));$('wname').value=work.name;const box=$('works');box.textContent='';const nw=document.createElement('label');nw.className='file';nw.id='newt';nw.innerHTML='<input type="file" id="f-new" accept="image/*"><svg><use href="#i-plus"/></svg>新しい作品';nw.firstChild.onchange=e=>takeSrc(e,'new');box.append(nw);
+ $('now').hidden=!line;if(line)thumb($('nowc'));$('wname').value=work.name;const box=$('works');box.textContent='';const nw=document.createElement('label');nw.className='file';nw.id='newt';nw.innerHTML='<input type="file" id="f-new" accept="image/*,.psd,.psb,image/vnd.adobe.photoshop,image/x-photoshop,application/x-photoshop,application/photoshop,application/octet-stream"><svg><use href="#i-plus"/></svg><span>新しい作品</span><small>写真・スキャン・PSD</small>';nw.firstChild.onchange=e=>takeSrc(e,'new');box.append(nw);
  for(const m of works){const d=document.createElement('div');d.className='wk'+(m.id===work.id?' on':'');const o=document.createElement('button'),im=document.createElement('img'),b=document.createElement('b'),t=document.createElement('small'),mo=document.createElement('button');o.className='op';im.alt='';if(m.pic)im.src=m.pic;b.textContent=m.name;t.textContent=m.id===work.id?'開いています':(m.t?dday(m.t):'');o.append(im,b,t);o.onclick=()=>openWork(m.id);
   mo.className='mo';mo.setAttribute('aria-label',`「${m.name}」の操作`);mo.setAttribute('aria-expanded',openMo===m.id);mo.innerHTML='<svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/></svg>';mo.onclick=()=>{openMo=openMo===m.id?null:m.id;shelf()};const rm=document.createElement('button');rm.className='rmw';rm.setAttribute('aria-label',`「${m.name}」を削除`);rm.title='削除';rm.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';rm.onclick=()=>askDel(m.id);d.append(o,mo,rm);
   if(openMo===m.id){const a=document.createElement('div');a.className='ac';for(const[n,f]of[['複製する',()=>dup(m.id)],['書き出す',()=>exportWorks([m.id])],...(m.gid&&cloud?[['前の状態',()=>past(m)]]:[])]){const x=document.createElement('button');x.textContent=n;x.onclick=f;a.append(x)}d.append(a);mo.style.bottom='auto';mo.style.top='6px';mo.style.right='54px';mo.style.background='var(--bg)'}box.append(d)}}
@@ -1369,7 +1372,7 @@ async function importWorks(file){note('読み込んでいます');try{const z=un
 let cloud=null,store2=null,gone=[],remote=null,kT=0,kAt=0,running=false,again=false,snapNew=false,fails=0,ready=false;
 const FRESH={gid:undefined,cv:undefined,rv:undefined,tv:undefined,fl:undefined,fs:undefined,n:1,ln:1,sn:0,s:undefined},uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const unsent=m=>!m.s&&(m.n??1)>(m.sn??0),mine2=(m,v)=>v===m.cv||m.tv&&v===m.tv.v;
-function cl(s,t){$('cl').dataset.s=s;$('clt').textContent=t;$('clr').hidden=s!=='err';$('libhint').textContent=cloud?'作品はこのツールに自動で保存され、同じパスワードで開いたiPadやiPhoneにも同じ棚が出ます。同じ作品を2台で同時に直したときは、両方を別の作品として残します。':'作品は、この端末のブラウザの中に自動で保存されます。ブラウザのデータを消すと一緒に消えるので、大事な作品は書き出しておいてください。'}
+function cl(s,t){if(!line)draw();$('cl').dataset.s=s;$('clt').textContent=t;$('clr').hidden=s!=='err';$('libhint').textContent=cloud?'作品はこのツールに自動で保存され、同じパスワードで開いたiPadやiPhoneにも同じ棚が出ます。同じ作品を2台で同時に直したときは、両方を別の作品として残します。':'作品は、この端末のブラウザの中に自動で保存されます。ブラウザのデータを消すと一緒に消えるので、大事な作品は書き出しておいてください。'}
 const liveS=()=>{if($('lib').open&&document.activeElement!==$('wname')&&!openMo)shelf()};
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const u8=a=>new Uint8Array(a.buffer,a.byteOffset,a.byteLength),boxA=async a=>{const e=a.z?a:await enc(a);return e.z?{z:b64(e.z)}:{r:b64(e)}},unbox=o=>o.z?{z:un64(o.z)}:un64(o.r);
@@ -1419,7 +1422,7 @@ async function run2(){if(!cloud||!ready)return;if(running){again=true;return}run
  try{do{again=false;if(snapNew&&await reconcile())wait=4000;for(const g of[...gone])await bury(g);for(const m of[...works])if(works.includes(m)&&unsent(m)&&!m.rv)await push(m)}while(again);fails=0;
   if(works.some(m=>unsent(m)))wait||=4000;if(wait){snapNew=true;cl('busy','保存しています')}else cl('ok','保存しました。ほかの端末でも同じ棚が開きます')}
  catch(e){fails++;const c=e?.code;cl('err',c==='quota_or_state'||c==='quota_exceeded'?'ツールの保存場所がいっぱいです。いらない作品を消してください（この端末には残っています）':'まだほかの端末に送れていません。この端末には保存してあります');if(fails===1&&c?.startsWith?.('quota'))say('ツールの保存場所がいっぱいです');wait=c==='rate_limited'||c==='resource_exhausted'?60000:Math.min(60000,5000*2**Math.min(fails,4));console.warn('sync',e)}
- finally{running=false}liveS();if(wait){clearTimeout(kT);kT=setTimeout(run2,wait)}}
+ finally{running=false;if(!line)draw()}liveS();if(wait){clearTimeout(kT);kT=setTimeout(run2,wait)}}
 let slow=0;async function connect(){cl('wait','保存場所につないでいます');const u=async n=>{try{return await window.claude?.use(n)??null}catch{return null}};const[d,a,us]=await Promise.all([u('db'),u('assets'),u('user')]);
  if(!d||!a||!await us?.isOwner?.()){cl('off','この端末だけに保存しています');return}
  cloud=d;store2=a;cl('wait','保存場所につないでいます');slow=setTimeout(()=>cl('err','保存場所につながりません。この端末には保存してあります'),12000);
@@ -1428,9 +1431,13 @@ let slow=0;async function connect(){cl('wait','保存場所につないでいま
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&line)saveNow().then(()=>{if(works.some(unsent))kick(0)})});
 $('clr').onclick=()=>{if(cloud&&ready){cl('busy','保存しています');kick(0)}else if(!cloud)connect()};
 /* ---- 差し替え ---- */
-let cutMode='new';function cutUI(){const rep=cutMode==='rep'&&!!line;$('cutrep').hidden=!rep;$('cutgo').hidden=rep;$('cutrep').className='main';$('cutx').hidden=!line;$('srct').textContent=S?'別の画像を選ぶ':'写真・スキャンを選ぶ'}
-$('cutx').onclick=()=>{cutMode='new';lineToSrc();go('paint')};
-async function takeSrc(e,mode){const f=await pick(e.target.files[0]);e.target.value='';if(!f)return;cutMode=mode;$('lib').close();go('cut');say('線を探しています',true);await tick();setSrc(f.im,f.w,f.h);f.done();cutView='line';extract();segs();cutUI();fit();say('線を取り出しました。よければ下の赤いボタンを押してください')}
+let cutMode='new';function cutUI(){const rep=cutMode==='rep'&&!!line;$('cutrep').hidden=!rep;$('cutgo').hidden=rep;$('cutrep').className='main';$('cutx').hidden=!line;$('srcl').hidden=!!S}
+const adjOk=()=>!!S?.raw&&S.wid===work.id&&!!line&&!undo.length;
+$('cutx').onclick=()=>{cutMode='new';if(adjOk())return go('clean');lineToSrc();go('paint')};$('adj').onclick=()=>{if(!adjOk())return;cutMode='rep';cutView='line';go('cut');segs();$('cutmore').open=true};
+async function takeSrc(e,mode){const f=await pick(e.target.files[0]);e.target.value='';if(!f)return;$('lib').close();say('線を取り出しています',true);await tick();setSrc(f.im,f.w,f.h);f.done();await fromSrc(mode)}
+async function fromSrc(mode){S.raw=true;clearTimeout(exT);extract();if(mode!=='rep'||!line)mode='new';if(!S.a.some(v=>v>110)){cutMode=mode;cutView='src';go('cut');segs();$('cutmore').open=true;return say('線が見つかりませんでした。「線の拾いやすさ」を上げてみてください')}
+ if(mode==='rep'){$('msg').classList.remove('show');if(!await askRep()){lineToSrc();return say('差し替えをやめました')}sure=Date.now()}await useCut(mode==='rep')}
+const askRep=()=>new Promise(ok=>{const d=document.createElement('dialog');d.className='shr';d.innerHTML='<p>今の線を、選んだ画像の線に入れ替えますか？</p><p style="font-weight:500">色は残して、新しい線に合わせます。「元に戻す」では戻せません。</p><button class="main">入れ替える</button><button>やめる</button>';const[y,n]=d.querySelectorAll('button');d.onclose=()=>{d.remove();ok(d.returnValue==='y')};y.onclick=()=>d.close('y');n.onclick=()=>d.close('');document.body.append(d);d.showModal();n.focus()});
 // 色の画像: 囲みごとに、いちばん広い色を、今のパレットのいちばん近い色にして塗る
 async function takeColor(e){const f=await pick(e.target.files[0]);e.target.value='';if(!f||!line)return;$('lib').close();sub('hand');go('paint');say('色を読み取っています',true);await tick();settle();useColor(f)}
 function colors2(){const u=new Uint8Array(256);for(const v of paint)u[v]=1;return cols.filter((c,i)=>c&&u[i])}
@@ -1469,7 +1476,7 @@ async function psdMix(role,w,h){const P=psdF,c=mk(w,h),g=c.getContext('2d',{will
 function psdLine(c){const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data,o=new Uint8Array(w*h),dk=255-Math.min(...rgb($('lc').value));let op=0,co=0;for(let i=0,q=0;i<o.length;i++,q+=4){const a=d[q+3];if(!a)continue;const m=Math.min(d[q],d[q+1],d[q+2]);if(a>200)op++;if(a>200&&Math.max(d[q],d[q+1],d[q+2])-m>60)co++;o[i]=a*Math.min(1,(255-m)/Math.max(60,dk))}return{a:o,photo:op>o.length*.5&&co>o.length*.05}}
 async function psdApply(fresh2){const P=psdF;if(!P)return;for(const i of['psgo','psnew'])$(i).disabled=true;$('pst').textContent='取り込んでいます。少し待ってください。';await tick();
  try{const k=fresh2?Math.min(1,Math.sqrt(MAXPX/(P.w*P.h))):1,w=fresh2?Math.max(1,Math.round(P.w*k)):W,h=fresh2?Math.max(1,Math.round(P.h*k)):H,lc=await psdMix('line',w,h),cc=await psdMix('color',w,h),shut=()=>{$('psdd').close();$('lib').close();psdF=null};let L=null;
-  if(lc){const r=psdLine(lc);if(r.photo){shut();cutMode=fresh2?'new':'rep';go('cut');say('線を探しています',true);await tick();setSrc(lc,w,h);cutView='src';extract();segs();cutUI();fit();return say('色のついた絵なので、ここで線を取り出してください')}L=r.a;if(!L.some(v=>v>110))throw PSDX('選んだレイヤーに線が見つかりません。別のレイヤーを「線」にしてください')}
+  if(lc){const r=psdLine(lc);if(r.photo){shut();say('線を取り出しています',true);await tick();setSrc(lc,w,h);return fromSrc(fresh2?'new':'rep')}L=r.a;if(!L.some(v=>v>110))throw PSDX('選んだレイヤーに線が見つかりません。別のレイヤーを「線」にしてください')}
   const im=cc&&{im:cc,w,h,done(){}};
   if(fresh2){if(line){settle();await flush()}shut();const nm=works.some(x=>x.name===P.file)?freshName():P.file||freshName();addWork(nm);$('gap').value=0;outs();cols=[null];setWork(w,h,L);lineToSrc();tool='fill';segs();sub('hand');go('paint');let ok=true;if(im)ok=useColor(im,true);undo=[];redo=[];histBtns();store(true);return say(`「${nm}」を作りました`+(im&&!ok?'。色は見つかりませんでした':''))}
   settle();shut();const same=!L||L.every((v,i)=>Math.abs(v-line[i])<=3);if(same&&!im)return say('線は今と同じでした');mark();const top=undo.at(-1),one=()=>{const i=undo.lastIndexOf(top);if(i>=0)undo.splice(i+1);histBtns()};sub('hand');go('paint');if(!same){if(soft){let a=0,b=0;for(let i=0;i<L.length;i++){if(line[i]>=110)a++;if((L[i]>=110)!==(line[i]>=110))b++}if(b>a*.2)soft=null}clMode='cand';setLine(L);lineToSrc()}
@@ -1484,7 +1491,8 @@ async function start(){
  try{works=await dbGet('works')||[];gone=await dbGet('gone')||[]}catch{}if(!works.length&&await dbGet('state').catch(()=>0))works=[{id:'0',name:(sv.name||'').trim().slice(0,40)||'作品1',t:Date.now()}];
  const c=LS.get('nuri.id','0');for(const m of[...works].sort((a,b)=>(b.id===c)-(a.id===c))){const s=await load(m.id);if(s){setCur(m);show1(s);store();say('前回の続きです');return}}
  await sample()}
-async function sample(){go('cut');say('線画の写真かスキャンを選んでください')}
+let boot=false;const empOk=()=>boot&&(ready&&!running||/^(err|off)$/.test($('cl').dataset.s));async function sample(){boot=true;S=null;go('paint');$('msg').classList.remove('show')}
+$('f-first').onchange=e=>takeSrc(e,'new');$('empw').onclick=()=>$('f-imp').click();
 document.querySelector('aside').addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&(penId!==null||performance.now()-penT<200)){const b=e.target.closest('button,label');if(b){const f=v=>{v.preventDefault();v.stopPropagation()};b.addEventListener('click',f,{capture:true,once:true});setTimeout(()=>b.removeEventListener('click',f,true),700)}}},true);
 const rz=new ResizeObserver(resized);rz.observe($('stage'));
 start().finally(connect);
