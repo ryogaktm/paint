@@ -18,8 +18,8 @@ $body = fn() => json_decode((string)file_get_contents('php://input'), true);
 $bf = fn(string $i) => DATA . "/blobs/$i.php";
 $works = fn() => read_store('works') ?? ['rev' => 0, 'docs' => []];
 $save = function (array $w) { $w['rev'] = max((int)$w['rev'] + 1, (int)(microtime(true) * 1000)); if (!write_store('works', $w)) send(['error' => 'write'], 507); return $w['rev']; };
-$used = function (array $w): array { $u = []; foreach ($w['docs'] as $d) foreach (['fl', 'fs'] as $k) if (isset($d[$k])) $u[$d[$k]] = 1;
-    foreach (read_store('history') ?? [] as $l) foreach ($l as $h) foreach (['fl', 'fs'] as $k) $u[$h['d'][$k]] = 1; return $u; };
+$used = function (array $w): array { $u = []; foreach ($w['docs'] as $d) foreach (['fl', 'fs', 'fr'] as $k) if (isset($d[$k])) $u[$d[$k]] = 1;
+    foreach (read_store('history') ?? [] as $l) foreach ($l as $h) foreach (['fl', 'fs', 'fr'] as $k) if (isset($h['d'][$k])) $u[$h['d'][$k]] = 1; return $u; };
 $clean = function (array $w) use ($used, $bf) { $u = $used($w); // どこからも使われていない中身を片づける（送りかけは1日待つ）
     foreach (glob(DATA . '/blobs/*.php') ?: [] as $f) if (!isset($u[basename($f, '.php')]) && filemtime($f) < time() - 86400) @unlink($f); };
 function clean_doc($d): ?array {
@@ -27,7 +27,7 @@ function clean_doc($d): ?array {
     if (!empty($d['del'])) return ['del' => true, 't' => (int)($d['t'] ?? 0), 'v' => substr((string)($d['v'] ?? ''), 0, 40)];
     if (!preg_match(BLOB, (string)($d['fl'] ?? '')) || !preg_match(BLOB, (string)($d['fs'] ?? '')) || !preg_match(ID, (string)($d['v'] ?? ''))) return null;
     $pic = (string)($d['pic'] ?? ''); if (strlen($pic) > 200000 || !preg_match('#^(data:image/jpeg;base64,[A-Za-z0-9+/=]+)?$#', $pic)) $pic = '';
-    return ['name' => mb_substr((string)($d['name'] ?? '作品'), 0, 40), 't' => (int)($d['t'] ?? 0), 'W' => (int)($d['W'] ?? 0), 'H' => (int)($d['H'] ?? 0), 'pic' => $pic, 'fl' => $d['fl'], 'fs' => $d['fs'], 'v' => $d['v']];
+    return ['name' => mb_substr((string)($d['name'] ?? '作品'), 0, 40), 't' => (int)($d['t'] ?? 0), 'W' => (int)($d['W'] ?? 0), 'H' => (int)($d['H'] ?? 0), 'pic' => $pic, 'fl' => $d['fl'], 'fs' => $d['fs'], 'v' => $d['v']] + (preg_match(BLOB, (string)($d['fr'] ?? '')) ? ['fr' => $d['fr']] : []); // fr=参考の画像（ないこともある）
 }
 
 try {
@@ -53,7 +53,7 @@ try {
             locked(function () use ($q, $d, $id, $works, $save, $clean, $bf) {
                 $w = $works(); $old = $w['docs'][$id] ?? null;
                 if (($old['v'] ?? '') !== (string)($q['prev'] ?? '')) send(['error' => 'conflict'], 409); // ほかの端末が先に直していた
-                if (empty($d['del'])) foreach (['fl', 'fs'] as $k) if (!is_file($bf($d[$k]))) send(['error' => 'missing'], 409);
+                if (empty($d['del'])) foreach (['fl', 'fs', 'fr'] as $k) if (isset($d[$k]) && !is_file($bf($d[$k]))) send(['error' => 'missing'], 409);
                 $h = read_store('history') ?? [];
                 if (!empty($d['del'])) unset($h[$id]);
                 elseif ($old && empty($old['del'])) { $l = $h[$id] ?? []; if (!$l || $l[0]['at'] < time() - HISTORY_GAP) { array_unshift($l, ['at' => time(), 'd' => $old]); $h[$id] = array_slice($l, 0, HISTORY_MAX); } }
