@@ -652,19 +652,21 @@ function put(test,val){show('col');for(let i=0;i<paint.length;i++){const l=lab[i
 let grp=[],gseen=null,multi=false,bg=null;
 const okBg=c=>c==='none'||/^#[0-9a-f]{6}$/.test(c)?c:null,okGrp=(g,n)=>Array.isArray(g)?g.slice(0,300).map(a=>Array.isArray(a)?[...new Set(a.filter(p=>Number.isInteger(p)&&p>=0&&p<n))].slice(0,2000):[]).filter(a=>a.length>1):[];
 const membersOf=g=>[...new Set(g.map(p=>lab[p]))].filter(l=>l),teamOf=l=>{const g=grp.find(g=>g.some(p=>lab[p]===l));return g?membersOf(g):[l]};
+// つながった所は、いつもひとかたまりで扱う（一部だけ選んでつなぎ直して、元のグループから抜けるのを防ぐ）
+const whole=ls=>{const S=new Set(ls);for(const g of grp){const m=membersOf(g);if(m.some(l=>S.has(l)))for(const l of m)S.add(l)}return[...S]};
 // 囲みのいちばん内側の点
 function seedOf(l){const k=l*4,x0=box[k],y0=box[k+1],w=box[k+2]-x0+1,h=box[k+3]-y0+1,d=new Uint16Array((w+2)*(h+2)),s=w+2;let best=-1,at=0;for(let y=0;y<h;y++)for(let x=0,i=(y+1)*s+1;x<w;x++,i++)if(lab[(y+y0)*W+x+x0]===l&&line[(y+y0)*W+x+x0]<110)d[i]=Math.min(d[i-1],d[i-s],60000)+1;for(let y=h-1;y>=0;y--)for(let x=w-1,i=(y+1)*s+w;x>=0;x--,i--)if(d[i]){d[i]=Math.min(d[i],d[i+1]+1,d[i+s]+1);if(d[i]>best){best=d[i];at=(y+y0)*W+x+x0}}if(best<0)for(let i=0;i<lab.length;i++)if(lab[i]===l)return i;return at}
 // 仲間のどれかの色が変わっていたら、全部を同じ色にする。広がったら true
 function linkSync(){const now=grp.map(g=>g.map(p=>paint[p])),old=gseen;let to=null;if(old&&old.g===grp&&lab)grp.forEach((g,i)=>{let b=-1,v=0;g.forEach((p,j)=>{if(now[i][j]!==old.v[i][j]&&size[lab[p]]>b){b=size[lab[p]];v=now[i][j]}});if(b<0)return;for(const l of membersOf(g)){to??=new Map();to.set(l,v)}});
  if(to){const m=new Int16Array(size.length).fill(-1);for(const[l,v]of to)m[l]=v;for(let i=0;i<paint.length;i++){const v=m[lab[i]];if(v>=0)paint[i]=v}}gseen={g:grp,v:grp.map(g=>g.map(p=>paint[p]))};return!!to}
-function linkOn(){if(!one||one.ls.length<2)return;const ls=one.ls;mark();grp=[...grpWithout(ls),ls.map(seedOf)];gseen=null;linkSync();multi=false;store();oneUI();say(`${ls.length}か所をつなげました。色を変えると全部変わります`)}
+function linkOn(){if(!one||one.ls.length<2)return;const ls=whole(one.ls);mark();grp=[...grpWithout(ls),ls.map(seedOf)];gseen=null;linkSync();multi=false;store();oneUI();say(`${ls.length}か所をつなげました。色を変えると全部変わります`)}
 function linkOff(){if(!one)return;const ls=one.ls;mark();grp=grp.filter(g=>!g.some(p=>ls.includes(lab[p])));gseen=null;linkSync();store();oneUI();say('つなぎを解きました')}
 const linkedNow=()=>!!one&&grp.some(g=>g.some(p=>one.ls.includes(lab[p]))),oneGroup=()=>{if(!one)return false;const t=teamOf(one.ls[0]);return t.length===one.ls.length&&t.length>1&&t.every(l=>one.ls.includes(l))};
 // 範囲で選んだ所をまとめて扱う
 const selLs=()=>{const a=[];if(sel)for(let l=1;l<sel.length;l++)if(sel[l])a.push(l);return a},selGrps=()=>sel?grp.filter(g=>g.some(p=>sel[lab[p]])):[];
-function selLinkUI(n){const g=n?selGrps():[],whole=g.length===1&&(m=>m.length===n&&m.every(l=>sel[l]))(membersOf(g[0]));$('a-link').hidden=n<2||whole;$('a-unlink').hidden=!g.length;$('a-link').style.gridColumn=g.length?'':'1/-1';$('a-unlink').style.gridColumn=whole||n<2?'1/-1':''}
+function selLinkUI(n){const g=n?selGrps():[],one1=g.length===1&&(m=>m.length===n&&m.every(l=>sel[l]))(membersOf(g[0]));$('a-link').hidden=n<2||one1;$('a-unlink').hidden=!g.length;$('a-link').style.gridColumn=g.length?'':'1/-1';$('a-unlink').style.gridColumn=one1||n<2?'1/-1':''}
 const grpWithout=ls=>{const S=new Set(ls);return grp.map(g=>g.filter(p=>!S.has(lab[p]))).filter(g=>membersOf(g).length>1)};
-function selLink(){const ls=selLs();if(ls.length<2)return;if(ls.length>2000)return say('一度につなげられるのは2000か所までです。範囲を小さくしてください');mark();grp=[...grpWithout(ls),ls.map(seedOf)];gseen=null;linkSync();store();selDraw();say(`${ls.length}か所をつなげました。色を変えると全部変わります`)}
+function selLink(){const ls=whole(selLs()),old=selGrps().length;if(ls.length<2)return;if(ls.length>2000)return say('一度につなげられるのは2000か所までです。範囲を小さくしてください');mark();grp=[...grpWithout(ls),ls.map(seedOf)];gseen=null;linkSync();store();for(const l of ls)sel[l]=1;selDraw();say(old?`前のグループも合わせて、${ls.length}か所を1つにつなげました`:`${ls.length}か所をつなげました。選択を外しても、丸印の所はつながったままです`)}
 function selUnlink(){const old=selGrps();if(!old.length)return;mark();grp=grp.filter(g=>!old.includes(g));gseen=null;linkSync();store();selDraw();say('つなぎを解きました')}
 // bg: null=白（はじめ）、'none'=色なし（透明。画面では市松模様で見せる）
 // 線の色。null=黒（はじめ）。色の番号ごとに持つ
@@ -706,7 +708,7 @@ function fillAt(x,y){
  x|=0;y|=0;if(!line||x<0||y<0||x>=W||y>=H)return;const p=y*W+x;
  if(tool==='one')return pickOne(lab[p],p);
  if(tool==='area'&&dropOn&&sel){const v=paint[p]||Math.max(0,major()[lab[p]]||0);if(!v)return say('そこにはまだ色がありません。別の色を押してください');cur=cols[v];mark();put(sel,v);swatches();selOff();return say(`${cname(cur).split(' ')[0]}を拾って、範囲を塗りました`)}
- if(tool==='area'){const l=lab[p];sel??=new Uint8Array(size.length);sel[l]^=1;selDraw();return}
+ if(tool==='area'){const l=lab[p];if(!l)return;sel??=new Uint8Array(size.length);const v=sel[l]?0:1;for(const t of teamOf(l))sel[t]=v;selDraw();return}
  show('col');if(tool==='swap'){const a=paint[p];if(!a){say('まだ塗っていない所です');return}mark();const c=idx(cur);for(let i=0;i<paint.length;i++)if(paint[i]===a)paint[i]=c;repaint()}
  else{const l=lab[p],k=l*4,c=idx(cur);if(!l)return;mark();for(let v=box[k+1];v<=box[k+3];v++)for(let i=v*W+box[k],e=v*W+box[k+2];i<=e;i++)if(lab[i]===l)paint[i]=c;repaint(box[k],box[k+1],box[k+2],box[k+3]);
   if(rule.tell&&cur){const now=colors(),hit=[...near()[l]].filter(([m,n])=>now[m]>0&&touch(l,m,n)&&kin(cur,cols[now[m]],rule.lv)).length;if(hit)say(`隣に同系色が${hit}か所あります`)}}
@@ -1101,15 +1103,18 @@ async function revEnd(quit){if(!rev)return;const r=rev;rev=null;const g=[...r.ye
 async function neatAll(){if(!line||line===orig)return;say('消した跡を整えています',true);await tick();settle();const a=line.slice(),was=line.slice();for(const c of diffs().c)if(!c.add)for(const p of c.px)if(orig[p]>was[p])was[p]=orig[p];const n=tidy(a,was);if(!n||eq(a,line))return say('整える所はありませんでした');mark();ci=-1;setLine(a);say('消した跡をなめらかにしました。元に戻せます')}
 function fixLines(test){const g=act().filter(c=>c.on&&(!test||test(c)));if(!g.length)return say('ここに直す所はありません');mark();cPolys=[];ci=-1;fresh=g.map(c=>({x:c.x,y:c.y}));const a=line.slice();for(const c of g)if(c.t==='dust')for(const p of c.px)a[p]=0;for(const c of g)if(c.t==='spur')cutSpur(a,c);if(g.some(c=>c.t==='spur'))tidy(a,line);for(const c of g)if(c.t==='gap')inkSeg(a,c.a,c.b,c.w);clMode='done';show('mk');setLine(a);segs();document.querySelector('aside').scrollTop=0;say(`${g.length}か所を直しました。「前」「後」で見比べられます`)}
 /* ---------- 範囲 ---------- */
-let dropOn=false;function selInfo(){$('toolhint').hidden=tool==='area'&&!!sel;const n=sel?sel.reduce((a,b)=>a+b,0):0;if(!n||tool!=='area'||psub!=='area')dropOn=false;$('a-drop').setAttribute('aria-pressed',dropOn);const more=n&&grp.length?new Set(selGrps().flatMap(membersOf).filter(l=>!sel[l])).size:0;$('seln').textContent=dropOn?'拾いたい色を押してください':n?`${n}か所を選択中`+(more?`。つながった他の${more}か所も色が変わります`:''):'範囲は未選択';for(const i of['a-drop','a-fill','a-auto','a-clear','a-none','autos'])$(i).disabled=!n;selLinkUI(n)}
+let dropOn=false;function selInfo(){$('toolhint').hidden=tool==='area'&&!!sel;const n=sel?sel.reduce((a,b)=>a+b,0):0;if(!n||tool!=='area'||psub!=='area')dropOn=false;$('a-drop').setAttribute('aria-pressed',dropOn);const more=n&&grp.length?new Set(selGrps().flatMap(membersOf).filter(l=>!sel[l])).size:0;$('seln').textContent=dropOn?'拾いたい色を押してください':n?`${n}か所を選択中`+(more?`。つながった他の${more}か所も色が変わります`:''):'範囲は未選択'+(grp.length?`（丸印：つながった所 ${grp.length}組）`:'');for(const i of['a-drop','a-fill','a-auto','a-clear','a-none','autos'])$(i).disabled=!n;selLinkUI(n)}
 function selOff(){sel=null;selC=null;dropOn=false;selInfo();draw()}
+// つながった所の印。組ごとに色を変える。小さすぎて見えない囲みには出さない
+const GC=['#2b4fc4','#d20047','#00727b','#8a3ffc','#b35900','#0d0d0d'];
+function grpDots(){const r=5/view.s;cx.lineWidth=2/view.s;grp.forEach((g,i)=>{cx.beginPath();const S=new Set();for(const p of g){const l=lab[p];if(!l||S.has(l)||Math.sqrt(size[l])*view.s<11)continue;S.add(l);const x=p%W+.5,y=(p/W|0)+.5;cx.moveTo(x+r,y);cx.arc(x,y,r,0,7)}cx.fillStyle=GC[i%GC.length];cx.fill();cx.strokeStyle='#fff';cx.stroke()})}
 function selDraw(){if(sel&&!sel.some(v=>v)){sel=null;selC=null}if(sel){const a=new Uint8Array(W*H);for(let i=0;i<a.length;i++)a[i]=sel[lab[i]]?0:165;selC=alphaCanvas(a,W,H,'#000000')}selInfo();draw()}
 function selPoly(p){
  const sub=areaOp==='sub';if(sub&&!sel)return say('まだ何も選んでいません。「足す」で囲んでください');
  const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.max(0,Math.floor(Math.min(...xs))),y0=Math.max(0,Math.floor(Math.min(...ys))),x1=Math.min(W,Math.ceil(Math.max(...xs))),y1=Math.min(H,Math.ceil(Math.max(...ys))),w=x1-x0,h=y1-y0;if(w<2||h<2)return;
  const c=mk(w,h),g=c.getContext('2d',{willReadFrequently:true});g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0]-x0,q[1]-y0):g.moveTo(q[0]-x0,q[1]-y0));g.closePath();g.fill();const d=g.getImageData(0,0,w,h).data,k=new Uint32Array(size.length);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>127)k[lab[(y+y0)*W+x+x0]]++;
- const lim=$('touch').checked?.04:.5,before=sel?sel.reduce((a,b)=>a+b,0):0;sel??=new Uint8Array(size.length);for(let l=1;l<k.length;l++)if(k[l]&&k[l]>=size[l]*lim)sel[l]=sub?0:1;selDraw();
+ const lim=$('touch').checked?.04:.5,before=sel?sel.reduce((a,b)=>a+b,0):0;sel??=new Uint8Array(size.length);{const a=[];for(let l=1;l<k.length;l++)if(k[l]&&k[l]>=size[l]*lim)a.push(l);for(const l of whole(a))sel[l]=sub?0:1}selDraw();
  if((sel?sel.reduce((a,b)=>a+b,0):0)===before)say(sub?'外す所がありません。半分以上入るように囲んでください':'半分以上入った所を選びます。もう少し広く囲んでください')}
 function penLine(x0,y0,x1,y1,on){const r=on?1:8,n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0))),g=penC.getContext('2d');g.fillStyle='#d20047';for(let k=0;k<=n;k++){const x=Math.round(x0+(x1-x0)*k/n),y=Math.round(y0+(y1-y0)*k/n);for(let v=-r;v<=r;v++)for(let u=-r;u<=r;u++){const X=x+u,Y=y+v;if(X>=0&&Y>=0&&X<W&&Y<H)pen[Y*W+X]=on?1:0}if(on)g.fillRect(x-r,y-r,3,3);else g.clearRect(x-r,y-r,17,17)}}
 
@@ -1181,7 +1186,7 @@ function paintAll(){if(sfc&&!sfcT&&!sfOn())sfcT=setTimeout(sfDrop,15000);
   if(clTool==='area'){if(vis.mk)drawArea();if(drag?.pts?.length>1)loop(drag.pts)}if(inkNow){bgC=mk(cv.width,cv.height);bgC.getContext('2d').drawImage(cv,0,0)}if(brushing())drawBrush();
  }else{if(see('col'))cx.drawImage(colC,0,0);if(see('line'))ink(lineC);if(tab==='paint'&&(tool==='pen'||tool==='unpen'))cx.drawImage(penC,0,0);
   if(tab==='paint')drawOne();
-  if(tab==='paint'&&tool==='area'){if(selC&&(psub==='area'||psub==='auto')){cx.globalAlpha=dropOn?.22:1;cx.drawImage(selC,0,0);cx.globalAlpha=1}if(drag?.pts?.length>1)loop(drag.pts)}}
+  if(tab==='paint'&&tool==='area'){if(selC&&(psub==='area'||psub==='auto')){cx.globalAlpha=dropOn?.22:1;cx.drawImage(selC,0,0);cx.globalAlpha=1}if(psub==='area')grpDots();if(drag?.pts?.length>1)loop(drag.pts)}}
  if(cross&&document.activeElement===cv){const r=12/view.s;for(const[c,l]of[['#fff',5],['#d20047',2]]){cx.strokeStyle=c;cx.lineWidth=l/view.s;cx.beginPath();cx.moveTo(cross[0]-r,cross[1]);cx.lineTo(cross[0]+r,cross[1]);cx.moveTo(cross[0],cross[1]-r);cx.lineTo(cross[0],cross[1]+r);cx.stroke()}}
 }
 function zoom(k,px=cv.clientWidth/2,py=cv.clientHeight/2){fitted=false;const s=Math.min(16,Math.max(.03,view.s*k));k=s/view.s;view.x=px-(px-view.x)*k;view.y=py-(py-view.y)*k;view.s=s;draw()}
