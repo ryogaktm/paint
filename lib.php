@@ -9,6 +9,9 @@ const KEEP_DAYS = 180;      // ログインを覚えておく日数
 const HISTORY_MAX = 20;     // 作品ごとに残す「前の状態」の数
 const HISTORY_GAP = 600;    // 前の状態を残す間隔（秒）
 
+// ツールの版。中身を入れ替えるたびに変わる
+function build(): string { $s = ''; foreach (['app.html', 'server.js', 'api.php', 'lib.php'] as $f) $s .= @filemtime(__DIR__ . "/$f") . '-' . @filesize(__DIR__ . "/$f") . '/'; return substr(md5($s), 0, 12); }
+
 function data_ready(): void {
     foreach ([DATA, DATA . '/blobs'] as $d) if (!is_dir($d)) @mkdir($d, 0755, true);
     $h = DATA . '/.htaccess';

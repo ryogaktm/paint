@@ -443,6 +443,8 @@ kbd{display:inline-block;font:700 14px/1.5 sans-serif;background:var(--soft);bor
 <dialog id="dld" aria-labelledby="dlh" aria-describedby="dlt"><h2 id="dlh">この作品を削除しますか？</h2><img id="dlp" alt="" hidden><p id="dln"></p><p id="dlt"></p><div><button id="dlc">やめる</button><button id="dly" class="main">削除する</button></div></dialog>
 <dialog id="kbd" aria-labelledby="kbh"><div class="lh"><h2 id="kbh">ショートカットキー</h2><button id="kbx" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div id="kbl"></div></dialog>
 <dialog id="bgd" aria-labelledby="bgh"><div class="lh"><h2 id="bgh">背景色</h2><button id="bgx" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="in"><p class="hint">まだ塗っていない所の色です。</p><div class="sw" id="bgs" role="group" aria-label="背景の色"></div><button id="bgc"><i class="cdot cwheel"></i>好きな色を作る</button></div></dialog>
+<dialog id="std" aria-labelledby="stt"><h2 id="stt"></h2><p id="stp"></p><button id="stb" class="main" hidden></button></dialog>
+<style>#std{max-width:min(88vw,360px);text-align:center;padding:20px;border:0;border-radius:14px;box-shadow:0 0 0 1.5px #0d0d0d,0 12px 40px rgba(0,0,0,.35)}#std h2{font-size:18px;margin:0 0 6px}#std p{margin:0;font-size:15px}#std p:empty{display:none}#std button{width:100%;min-height:52px;margin-top:16px}#std::backdrop{background:rgba(0,0,0,.28)}#std.quiet{opacity:0}#std.quiet::backdrop{background:transparent}</style>
 <dialog id="dlg" aria-labelledby="dlgt"><p id="dlgt" style="margin-bottom:12px"></p><div id="dlgi"></div><div class="row" style="justify-content:flex-end"><button id="dlgx">閉じる</button></div></dialog>
 <script>
 {
@@ -1573,7 +1575,7 @@ async function unpackV(J,n){if(!Array.isArray(J.vs)||J.vs.length<2)return{};cons
  for(const v of J.vs.slice(0,VMAX)){const id=String(v.id);if(!/^[a-z0-9]{1,40}$/.test(id)||seen.has(id))bad();seen.add(id);vs.push(v.a?{id,a:1}:{id,c:[null,...v.c.slice(1,255).map(c=>/^#[0-9a-f]{6}$/.test(c)?c:'#000000')],g:okGrp(v.g,n),b:okBg(v.b),last:v.last&&PAT[v.last.k]?v.last:null,ln:Number.isInteger(v.ln)&&v.ln>=0&&v.ln<3+vl.length?v.ln:0,p:await u4(v.p),sy:{pen:await u4(v.pen),gap:+v.gap||0}})}
  return vs.filter(v=>v.a).length===1?{vs,vl}:bad()}
 const upA=async o=>(await store2.upload(new Blob([JSON.stringify(o)],{type:'application/json'}),{type:'application/json'})).id;
-const downA=async id=>{const r=await fetch((window.nuriServer?'api.php?a=blob&id=':'/_blob/')+encodeURIComponent(id));if(!r.ok)throw{code:'missing'};return r.json()};
+const downA=async id=>{const r=await fetch((window.nuriServer?'api.php?a=blob&id=':'/_blob/')+encodeURIComponent(id),{headers:{'X-Nuri-V':window.nuriVer||''}});if(!r.ok)throw{code:'missing'};return r.json()};
 const keepW=()=>dbPut({works,gone});
 const getting=new Map();
 // 向こうの版を取ってくる（書き込みは呼ぶ側）
@@ -1626,6 +1628,27 @@ let slow=0;async function connect(){cl('wait','保存場所につないでいま
  d.collection('works').onSnapshot(s=>{if(s.metadata?.fromCache||s.metadata?.hasPendingWrites)return;clearTimeout(slow);remote=new Map(s.docs.map(x=>[x.id,x.data()]));snapNew=ready=true;run2()},e=>{clearTimeout(slow);console.warn('sync',e);ready=false;cloud=null;if(e?.code==='auth'){cl('err','ログインが切れました。画面を開き直してください。この端末には保存してあります');say('ログインが切れました。画面を開き直してください')}else cl('err','保存場所との接続が切れました。画面を開き直してください。この端末には保存してあります')});
  addEventListener('online',()=>kick(0))}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&line)saveNow().then(()=>{if(works.some(unsent))kick(0)})});
+/* ---- 使えるのは同時に1台だけ ----
+   開いた時・画面に戻った時は、最新を受け取るまで触れない。別の端末が使い始めたら、描いた分を送ってから譲る */
+if(window.nuriServer){const T=window.nuriServer,Q=T.seat,D=$('std');let st='check',act=performance.now(),qT=0,oT=0,oldV=null,oldAt=0,seq=0;const idle=()=>(performance.now()-act)/1000;
+ for(const k of['pointerdown','pointermove','keydown'])addEventListener(k,e=>{if(st==='mine'&&(k!=='pointermove'||e.buttons))act=performance.now()},true);
+ Q.info=()=>({idle:st==='mine'?idle():0,dirty:works.some(unsent)});
+ const box=(h,p,b,f)=>{$('stt').textContent=h;$('stp').textContent=p||'';const x=$('stb');x.hidden=!b;x.textContent=b||'';x.onclick=f||null;if(!D.open)D.showModal()},shut=()=>{clearTimeout(qT);clearTimeout(oT);D.classList.remove('quiet');if(D.open)D.close()};
+ addEventListener('keydown',e=>{if(D.open&&!['Enter',' ','Tab'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation()}},true);
+ D.addEventListener('cancel',e=>e.preventDefault());D.addEventListener('keydown',e=>{if(e.key==='Escape')e.preventDefault()});
+ const net=()=>{if(st==='check')box('保存場所につながりません','このまま使えます。描いた分は、つながった時に保存します。','このまま使う',()=>{st='mine';act=performance.now();shut()})};
+ const check=want=>{st='check';seq++;if(want)Q.want=want;Q.fast=true;clearTimeout(qT);clearTimeout(oT);D.classList.add('quiet');box('最新の状態を確認しています');qT=setTimeout(()=>D.classList.remove('quiet'),450);oT=setTimeout(net,9000)};
+ const settleRun=async ms=>{const t=performance.now();while(running&&performance.now()-t<ms)await new Promise(r=>setTimeout(r,60));await run2()};
+ // 最新を受け取り終えてから、触れるようにする
+ const open=async()=>{const s=++seq;for(let i=0;i<4;i++){await settleRun(8000);if(s!==seq)return;const m=works.find(w=>w.id===work.id);if(!snapNew&&!m?.rv)break;snapNew=true}if(s!==seq)return;st='mine';act=performance.now();Q.fast=false;shut()};
+ // 譲る: 描きかけを終わらせ、端末に保存し、送り終えたら知らせる
+ const yieldTo=async i=>{st='give';const s=++seq;D.classList.remove('quiet');clearTimeout(qT);clearTimeout(oT);for(let k=0;k<12&&(drag&&!drag.dead||pin);k++)await new Promise(r=>setTimeout(r,250));if(drag&&!drag.dead||pin){drag=pin=null;pts.clear();draw()}if(s!==seq)return;box('保存しています','描いた分を送っています。');try{settle();await flush();for(let k=0;k<4&&works.some(unsent);k++)await settleRun(6000)}catch{}T.leave();if(s!==seq)return;st='off';off(i)};
+ const off=i=>{Q.fast=false;D.classList.remove('quiet');box(i.name?(i.same?'この端末の別の画面で使用中です':`${i.name}で使用中です`):'ほかの端末での作業は終わりました','ここには最新の絵が出ています。','この端末で使う',()=>{check('force');T.poke()})};
+ const renew=v=>{if(!v||v===window.nuriVer){oldV=null;return false}const n=performance.now();if(oldV!==v){oldV=v;oldAt=n;if(st==='check')setTimeout(T.poke,900);return st==='check'}if(n-oldAt<700||st==='mine'&&idle()<60||drag||pin||st==='give')return false;let l=0;try{l=+sessionStorage.getItem('nuri.re')||0;if(Date.now()-l<60000)return false;sessionStorage.setItem('nuri.re',Date.now())}catch{return false}saveNow().finally(()=>location.reload());return true};
+ Q.on=(i,v)=>{if(document.hidden||!i&&v===null)return;if(renew(v)||!i)return;if(st==='check'){if(i.mine){if(!i.wait)open();else{D.classList.remove('quiet');box('前の端末の保存を待っています','描いた分が送られてから始めます。')}}else{st='off';clearTimeout(qT);clearTimeout(oT);off(i)}}else if(st==='mine'){if(!i.mine)yieldTo(i)}else if(st==='off'){if(i.mine){st='check';open()}else off(i)}};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){seq++;const was=st;saveNow().then(async()=>{if(works.some(unsent))await settleRun(4000);if(document.hidden&&was==='mine'&&!works.some(unsent))T.leave()})}else{check('1');T.poke()}});
+ addEventListener('pagehide',()=>{if(st==='mine'&&!works.some(unsent))T.leave()});addEventListener('pageshow',e=>{if(e.persisted){check('1');T.poke()}});
+ check('1')}
 $('clr').onclick=()=>{if(cloud&&ready){cl('busy','保存しています');kick(0)}else if(!cloud)connect()};
 /* ---- 差し替え ---- */
 let cutMode='new';function cutUI(){const rep=cutMode==='rep'&&!!line;$('cutrep').hidden=!rep;$('cutgo').hidden=rep;$('cutrep').className='main';$('cutx').hidden=!line;$('srcl').hidden=!!S}

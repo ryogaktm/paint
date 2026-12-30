@@ -8,9 +8,31 @@ function send($v, int $code = 200): void { http_response_code($code); header('Co
 
 if (!logged_in()) send(['error' => 'auth'], 401);
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
+// 古い版のまま開いている画面には、開き直してもらう（古い作りで保存すると、新しい機能の中身が消えるため）
+if (!preg_match('/^[0-9a-f]{12}$/', $_SERVER['HTTP_X_NURI_V'] ?? '')) send(['error' => 'old'], 401);
 // よそのページから勝手に書き込ませない（この見出しは、別サイトからは付けられない）
 if ($post && ($_SERVER['HTTP_X_NURI'] ?? '') !== '1') send(['error' => 'header'], 403);
 
+/* 席: 今使っている端末を1台だけ覚える（data/seat.php）。
+   {cid,name,at=最後の連絡,act=最後に触った時刻,dirty=まだ送っていない変更がある,prev=譲った端末,took=交代した時刻} */
+const CID = '/^[0-9a-z]{6,30}-[0-9a-z]{4,20}$/';
+function seat(string $me, array $q): array {
+    return locked(function () use ($me, $q) {
+        $n = microtime(true); $s = read_store('seat') ?: null; $want = (string)($q['want'] ?? '');
+        $name = mb_substr(preg_replace('/[^\p{L}\p{N} ]/u', '', (string)($q['nm'] ?? '')) ?: '別の端末', 0, 20);
+        $new = ['cid' => $me, 'name' => $name, 'at' => $n, 'act' => $n - max(0, (int)($q['idle'] ?? 0)), 'dirty' => !empty($q['dirty'])];
+        $same = $s && strtok($s['cid'], '-') === strtok($me, '-');
+        $here = $s && $s['at'] > $n - 20;                   // 画面が開いている
+        if ($s && $s['cid'] === $me) $s = $new + array_intersect_key($s, ['prev' => 1, 'took' => 1]);
+        elseif ($want === 'force' || ($want === '1' && (!$here || $same || $s['act'] < $n - 60))) { // 60秒触っていなければ、押さなくても譲る
+            $busy = $here && !$same && ($s['dirty'] || $s['act'] > $n - 12);
+            $s = $new + ($busy ? ['prev' => $s['cid'], 'took' => $n] : []);
+        } else return ['mine' => false, 'name' => $here ? $s['name'] : '', 'same' => $same];
+        if (isset($s['prev']) && $s['took'] < $n - 14) unset($s['prev'], $s['took']);
+        write_store('seat', $s);
+        return ['mine' => true, 'wait' => isset($s['prev'])]; // wait=前の端末が、描いた分を送り終えるのを待つ
+    });
+}
 const ID = '/^[0-9a-z]{6,40}$/', BLOB = '/^[0-9a-f]{32}$/';
 $a = (string)($_GET['a'] ?? '');
 $id = (string)($_GET['id'] ?? '');
@@ -33,7 +55,8 @@ function clean_doc($d): ?array {
 try {
     data_ready();
     if (!$post) switch ($a) {
-        case 'list': $w = $works(); if ((string)($_GET['rev'] ?? '') === (string)$w['rev']) send(['same' => true]); send(['rev' => $w['rev'], 'docs' => (object)$w['docs']]);
+        case 'list': $me = (string)($_GET['me'] ?? ''); $x = ['ver' => build()] + (preg_match(CID, $me) ? ['seat' => seat($me, $_GET)] : []); // 席を決めてから一覧を読む
+            $w = $works(); if ((string)($_GET['rev'] ?? '') === (string)$w['rev']) send(['same' => true] + $x); send($x + ['rev' => $w['rev'], 'docs' => (object)$w['docs']]);
         case 'get': send(['doc' => $works()['docs'][$id] ?? null]);
         case 'blob':
             if (!preg_match(BLOB, $id) || !is_file($bf($id))) send(['error' => 'missing'], 404);
@@ -48,6 +71,9 @@ try {
             $want = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
             if (!$ok || !$c || ($want && $c !== $want)) { @unlink($t); send(['error' => $want > 60000000 ? 'too_large' : 'write'], 507); }
             rename($t, $bf($i)); send(['id' => $i]);
+        case 'leave': // 席を立つ／譲った端末が送り終えた
+            if (preg_match(CID, $id)) locked(function () use ($id) { $s = read_store('seat'); if (!$s) return; if (($s['cid'] ?? '') === $id) write_store('seat', []); elseif (($s['prev'] ?? '') === $id) { unset($s['prev'], $s['took']); write_store('seat', $s); } });
+            send(['ok' => true]);
         case 'set':
             $q = $body(); $d = clean_doc($q['doc'] ?? null); if (!$d || !preg_match(ID, $id)) send(['error' => 'bad'], 400);
             locked(function () use ($q, $d, $id, $works, $save, $clean, $bf) {

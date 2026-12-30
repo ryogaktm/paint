@@ -25,7 +25,7 @@ elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 if (logged_in()) {
     $v = (string)filemtime(__DIR__ . '/server.js');
-    echo str_replace('<!--server-->', '<script src="server.js?v=' . $v . '"></script>', (string)file_get_contents(__DIR__ . '/app.html'));
+    echo str_replace('<!--server-->', '<script>window.nuriVer="' . build() . '"</script><script src="server.js?v=' . $v . '"></script>', (string)file_get_contents(__DIR__ . '/app.html'));
     exit;
 }
 ?><!DOCTYPE html>
