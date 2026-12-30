@@ -553,7 +553,7 @@ function vSave(){const v=vars.find(v=>v.id===vk);if(v)Object.assign(v,{p:rle(pai
 function vLoad(id){const v=vars.find(v=>v.id===id);vk=id;cols=v.c.slice();paint=unrle(v.p,W*H);grp=v.g;gseen=null;bg=v.b;last=v.l||last;synced=v.y;if(synced.line!==sL)needLine||='sw';before=false;repaint();bgUI();selInfo();oneUI();needUI();histBtns();vsUI();store()}
 const vFree=()=>!!line&&!busy&&!(drag&&!drag.dead)&&!pin;
 function vGo(id){if(id===vk||!vFree()||!vNo(id))return;vSave();vLoad(id);show('col')}
-function vAdd(copy){if(!vFree()||vars.length>=VMAX)return;settle();vSave();const v=vars.find(v=>v.id===vk),id='v'+Date.now().toString(36)+(Math.random()*1e4|0);vars.push(copy?{...v,id,c:v.c.slice()}:{id,p:rle(new Uint8Array(W*H)),c:[null],g:[],b:null,y:{line,pen:rle(pen),gap:+$('gap').value},l:last});undo.push({vadd:id,prev:vk});if(undo.length>60)undo.shift();redo=[];const n=vNo(vk);vLoad(id);show('col');say(copy?`${n}番の色を複製して、${vars.length}番を作りました`:`色なしの${vars.length}番を作りました`)}
+function vAdd(copy){if(!vFree()||vars.length>=VMAX)return;settle();vSave();const v=vars.find(v=>v.id===vk),id='v'+Date.now().toString(36)+(Math.random()*1e4|0);vars.push(copy?{...v,id,c:v.c.slice()}:{id,p:rle(new Uint8Array(W*H)),c:[null],g:grp,b:null,y:{line,pen:rle(pen),gap:+$('gap').value},l:last});undo.push({vadd:id,prev:vk});if(undo.length>60)undo.shift();redo=[];const n=vNo(vk);vLoad(id);show('col');say(copy?`${n}番の色を複製して、${vars.length}番を作りました`:`色なしの${vars.length}番を作りました。${n}番の色は残っています`+(grp.length?'（つなげた所は引き継ぎました）':''))}
 function vDel(){if(!vFree()||vars.length<2)return;vSave();const i=vNo(vk)-1,v=vars[i];vars.splice(i,1);undo.push({vdel:v,at:i});if(undo.length>60)undo.shift();redo=[];vLoad(vars[Math.min(i,vars.length-1)].id);say(`${i+1}番の色を削除しました。元に戻すボタンで戻せます`)}
 // 元に戻す・先に進む: 案の追加と削除
 function vStep(t,to){vSave();if(t.vadd){const i=vNo(t.vadd)-1;if(i<0||vars.length<2)return;const[v]=vars.splice(i,1);to.push({vdel:v,at:i});vLoad(vNo(t.prev)?t.prev:vars[Math.min(i,vars.length-1)].id)}else{vars.splice(t.at,0,t.vdel);to.push({vadd:t.vdel.id,prev:vk});vLoad(t.vdel.id)}}
@@ -1214,8 +1214,10 @@ b.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;if(!open&&Math.h
 const end=e=>{if(e.pointerId!==id)return;id=null;clearTimeout(tm);if(!open)return;const i=on;if(e.type==='pointerup'&&i>=0&&performance.now()-t0>120){close();if(i!==now())set(i)}else if(e.type==='pointerup'){mark(-1);ct=setTimeout(close,6000)}else close();setTimeout(()=>ate=false,400)};
 for(const k of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(k,end);b.addEventListener('contextmenu',e=>e.preventDefault());b.onclick=()=>{if(ate){ate=false;return}tap()};
 h.addEventListener('click',e=>{const c=e.target.closest('button');if(!c||!open)return;const i=+c.dataset.i;close();if(i!==now())set(i)})};
-$('vsb').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(k==='+'){vMenu=!vMenu;return vsUI()}vMenu=false;if(k==='-')vDel();else vGo(k);vsUI()};
-$('vsm').onclick=e=>{const b=e.target.closest('button');if(!b)return;vMenu=false;vsUI();vAdd(b.dataset.k==='dup')};
+// 番号を押せた時点で、絵の上の操作は終わっている。「離した」合図を取りこぼしていたら、ここで片づける（黙って無視しない）
+const vReady=()=>{if(penId===null&&(drag&&!drag.dead||pin)){drag=pin=null;pts.clear();draw()}if(vFree())return true;say(line?'処理中です。終わってからもう一度押してください':'');return false};
+$('vsb').onclick=e=>{const b=e.target.closest('button');if(!b||!vReady())return;const k=b.dataset.k;if(k==='+'){vMenu=!vMenu;return vsUI()}vMenu=false;if(k==='-')vDel();else vGo(k);vsUI()};
+$('vsm').onclick=e=>{const b=e.target.closest('button');if(!b)return;vMenu=false;vsUI();if(vReady())vAdd(b.dataset.k==='dup')};
 addEventListener('pointerdown',e=>{if(!vMenu||e.target.closest?.('#vs'))return;vMenu=false;vsUI();if(e.target===cv){e.preventDefault();e.stopPropagation()}},true);
 addEventListener('pointerdown',e=>{if(!menuOff||e.target.closest?.('#swh,.rnd'))return;menuOff();if(e.target===cv){e.preventDefault();e.stopPropagation()}},true);
 holdMenu($('psb'),()=>ORD.map(k=>[PS[k][0],PS[k][1],PS[k][2],k]),()=>ORD.indexOf(psLast),i=>toSub(ORD[i]),()=>toSub(psub===psLast?PS[psLast][3]:psLast));
@@ -1556,8 +1558,10 @@ async function importWorks(file){note('読み込んでいます');try{const z=un
 /* ---- 端末どうしの共有（db に一覧、assets に中身） ----
    m.gid=共有のid  m.cv=最後に合わせた版  m.rv=向こうの新しい版  m.n/m.sn=変更の回数/送った回数  m.ln=線が変わった回  m.tv=送りかけ */
 let cloud=null,store2=null,gone=[],remote=null,kT=0,kAt=0,running=false,again=false,snapNew=false,fails=0,ready=false;
-const FRESH={gid:undefined,cv:undefined,rv:undefined,tv:undefined,fl:undefined,fs:undefined,fr:undefined,n:1,ln:1,sn:0,s:undefined},uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
-const unsent=m=>!m.s&&(m.n??1)>(m.sn??0),mine2=(m,v)=>v===m.cv||m.tv&&v===m.tv.v;
+const FRESH={gid:undefined,cv:undefined,rv:undefined,tv:undefined,kv:undefined,fl:undefined,fs:undefined,fr:undefined,n:1,ln:1,sn:0,s:undefined},uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const unsent=m=>!m.s&&(m.n??1)>(m.sn??0),mine2=(m,v)=>v===m.cv||m.tv&&v===m.tv.v||!!m.kv?.includes(v),
+ // kv=この端末が作った、または受け取り済みの版の番号。電波が遅いと、保存する前の古い一覧が後から届く。知っている版なら、ほかの端末の変更ではない
+ kvAdd=(m,...v)=>{m.kv=[...new Set([...(m.kv||[]),...v.filter(Boolean)])].slice(-60)};
 function cl(s,t){if(!line)draw();$('cl').dataset.s=s;$('clt').textContent=t;$('clr').hidden=s!=='err';$('libhint').textContent=cloud?'作品はこのツールに自動で保存され、同じ'+(window.nuriServer?'パスワード':'Claudeアカウント')+'で開いたiPadやiPhoneにも同じ棚が出ます。同じ作品を2台で同時に直したときは、両方を別の作品として残します。':'作品は、この端末のブラウザの中に自動で保存されます。ブラウザのデータを消すと一緒に消えるので、大事な作品は書き出しておいてください。'}
 const liveS=()=>{if($('lib').open&&document.activeElement!==$('wname')&&!openMo)shelf()};
 const b64=a=>{let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return btoa(s)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -1576,7 +1580,7 @@ const getting=new Map();
 async function pull(m){const d=remote?.get(m.gid);if(!d||d.del)throw{code:'missing'};const p=pf(m.id),o={},J=await downA(d.fs),n=d.W*d.H;let L=null;
  if(d.fl!==m.fl||!await dbGet(p+'line')){L=await downA(d.fl);const l=unbox(L.line);if((await dec(l)).length!==n)throw{code:'bad'};o[p+'line']=l;o[p+'orig']=L.orig?unbox(L.orig):l;o[p+'sline']=L.sline?unbox(L.sline):l;o[p+'pre']=L.pre?unbox(L.pre):undefined;o[p+'out']=L.out?unbox(L.out):undefined}
  if(d.fr!==m.fr||d.fr&&!await dbGet(p+'ref'))o[p+'ref']=d.fr?un64((await downA(d.fr)).r):undefined;const xv=await unpackV(J,n);o[p+'vl']=xv.vl?.length?xv.vl:undefined;const u4=async k=>{const a=await dec(unbox(J[k]));return new Uint32Array(a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength))};const st=o[p+'state']={vs:xv.vs,soft:okSoft(J.soft),bg:okBg(J.bg),grp:okGrp(J.grp,n),W:d.W,H:d.H,cols:[null,...J.cols.slice(1,255).map(c=>/^#[0-9a-f]{6}$/.test(c)?c:'#000000')],last:J.last&&PAT[J.last.k]?J.last:null,p:await u4('p'),n:await u4('n'),gap:+J.gap||0,sy:{pen:await u4('pen'),gap:+J.sgap||0}};
- return{o,done(){Object.assign(m,meta(d),{cv:d.v,rv:undefined,tv:undefined,fl:d.fl,fs:d.fs,fr:d.fr,h:sig(st,meta(d).name),n:m.n??1,sn:m.n??1})}}}
+ return{o,done(){kvAdd(m,m.cv,d.v);Object.assign(m,meta(d),{cv:d.v,rv:undefined,tv:undefined,fl:d.fl,fs:d.fs,fr:d.fr,h:sig(st,meta(d).name),n:m.n??1,sn:m.n??1})}}}
 const meta=d=>({name:String(d.name||'作品').slice(0,40),t:+d.t||0,W:d.W|0,H:d.H|0,pic:/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d.pic)?d.pic:''});
 // 開く前に、この端末に中身があるようにする
 function ensure(m){if(!m)return false;if(!m.rv||unsent(m))return dbGet(pf(m.id)+'state').then(s=>!!s||!m.gid,()=>false);if(m.id===work.id&&line)return Promise.resolve(true);let g=getting.get(m.id);if(!g){g=(async()=>{try{const r=await pull(m);await dbPut(r.o);r.done();await keepW();return true}catch{return!!await dbGet(pf(m.id)+'state').catch(()=>0)}finally{getting.delete(m.id)}})();getting.set(m.id,g)}return g}
@@ -1592,7 +1596,7 @@ async function reconcile(){snapNew=false;let wait=false;if(remote.size||works.so
   if(d.del){if(!m)continue;if(unsent(m)&&!mine2(m,d.v))fork(m);else{const c=m.id===work.id;await dropW(m.id);if(c)say('ほかの端末で削除されたので、別の作品を開きました')}continue}
   if(!d.fs||!d.fl||!(d.W>0&&d.H>0&&d.W*d.H<2e7))continue;
   if(m&&m.tv&&d.v===m.tv.v){Object.assign(m,{cv:m.tv.v,sn:m.tv.n,fl:m.tv.fl,fs:m.tv.fs,...(m.rn===m.tv.rn?{fr:m.tv.fr}:{}),tv:undefined,rv:undefined});continue}
-  if(m&&d.v===m.cv){m.rv=undefined;continue}
+  if(m&&(d.v===m.cv||m.cv&&m.kv?.includes(d.v))){m.rv=undefined;continue}
   if(m&&unsent(m)){fork(m);say('ほかの端末でも同じ作品が直されていたので、両方を残しました');m=null}
   if(!m){works.push({id:uid(),gid:g,n:0,ln:0,sn:0,rv:d.v,...meta(d)});continue}
   m.rv=d.v;if(m.id===work.id&&line){undoAt=undo.length;if(!await refresh(m))wait=true}else Object.assign(m,meta(d))}
@@ -1604,8 +1608,8 @@ async function push(m){if(m.id===work.id)await flush();const n=m.n??1,rn=m.rn,p=
  const now=await ref.get();if(now.metadata?.fromCache)throw{code:'unavailable'};const old=now.exists?now.data():null;if(old&&!mine2(m,old.v)||!old&&m.cv){remote=new Map(remote);old?remote.set(m.gid,old):remote.delete(m.gid);snapNew=again=true;return}
  let tv=m.tv?.n===n?m.tv:null;const junk=[old?.fl,old?.fs,old?.fr,m.tv?.fl,m.tv?.fs,m.tv?.fr];
  if(!tv){const st=D.state,same=(a,b)=>a===b||a?.z&&b?.z&&eq(a.z,b.z);let fl=m.fl;if(!fl||(m.ln??1)>(m.sn??0))fl=await upA({v:1,line:await boxA(D.line),orig:D.orig&&!same(D.orig,D.line)?await boxA(D.orig):0,sline:D.sline&&!same(D.sline,D.line)?await boxA(D.sline):0,pre:D.state.soft&&D.pre?await boxA(D.pre):0,out:D.state.soft&&D.out?await boxA(D.out):0});
-  const fs=await upA({v:1,cols:st.cols,last:st.last||null,soft:st.soft||null,bg:st.bg||null,grp:st.grp||[],gap:st.gap||0,sgap:st.sy?.gap||0,...await packV(st.vs,D.vl),p:await boxA(u8(st.p)),n:await boxA(u8(st.n)),pen:await boxA(u8(st.sy?.pen||st.n))});const fr=D.ref?m.rn===rn&&m.fr||await upA({v:1,r:b64(D.ref)}):undefined;tv={v:uid(),n,fl,fs,fr,rn,W:st.W,H:st.H};if(!works.includes(m)){for(const i of[fs,fl!==m.fl&&fl,fr!==m.fr&&fr])if(i)store2.delete(i).catch(()=>{});return}m.tv=tv;await keepW()}
- await ref.set({name,t:m.t||Date.now(),W:tv.W,H:tv.H,pic:m.pic||'',fl:tv.fl,fs:tv.fs,...(tv.fr?{fr:tv.fr}:{}),v:tv.v});
+  const fs=await upA({v:1,cols:st.cols,last:st.last||null,soft:st.soft||null,bg:st.bg||null,grp:st.grp||[],gap:st.gap||0,sgap:st.sy?.gap||0,...await packV(st.vs,D.vl),p:await boxA(u8(st.p)),n:await boxA(u8(st.n)),pen:await boxA(u8(st.sy?.pen||st.n))});const fr=D.ref?m.rn===rn&&m.fr||await upA({v:1,r:b64(D.ref)}):undefined;tv={v:uid(),n,fl,fs,fr,rn,W:st.W,H:st.H};if(!works.includes(m)){for(const i of[fs,fl!==m.fl&&fl,fr!==m.fr&&fr])if(i)store2.delete(i).catch(()=>{});return}kvAdd(m,m.cv,old?.v,tv.v);m.tv=tv;await keepW()}
+ const nd={name,t:m.t||Date.now(),W:tv.W,H:tv.H,pic:m.pic||'',fl:tv.fl,fs:tv.fs,...(tv.fr?{fr:tv.fr}:{}),v:tv.v};await ref.set(nd);if(remote){remote=new Map(remote);remote.set(m.gid,nd)} // 手元の一覧も新しくしておく
  Object.assign(m,{cv:tv.v,sn:Math.max(m.sn??0,n),fl:tv.fl,fs:tv.fs,...(m.rn===tv.rn?{fr:tv.fr}:{})});if(m.tv===tv)m.tv=undefined;await keepW();
  for(const i of new Set(junk))if(i&&i!==tv.fl&&i!==tv.fs&&i!==tv.fr)await store2.delete(i).catch(()=>{})}
 async function bury(g){const ref=cloud.doc('works/'+g),s=await ref.get();if(s.metadata?.fromCache)throw{code:'unavailable'};const d=s.exists?s.data():null;if(d&&!d.del){await ref.set({del:true,t:Date.now(),v:uid()});for(const i of[d.fl,d.fs,d.fr])if(i)await store2.delete(i).catch(()=>{})}gone=gone.filter(x=>x!==g);await keepW()}
