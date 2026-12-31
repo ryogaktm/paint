@@ -258,7 +258,7 @@ aside{display:flex;flex-direction:column;grid-column:1;grid-row:2;border-left:0;
 <div id="areabox" class="box" hidden>
 <div class="row"><h2 id="seln" class="g"></h2><button id="a-none">選択を解除</button></div>
 <div class="acts"><div class="seg" role="group" aria-label="範囲の選び方" id="areashape"><button data-v="lasso">囲む</button><button data-v="rect">四角</button></div><div class="seg" role="group" aria-label="囲んだ所をどうするか" id="areaop"><button data-v="add">足す</button><button data-v="sub">外す</button></div>
-<button id="a-fill"><i id="curc"></i>この色で塗る</button><button id="a-drop" aria-pressed="false"><svg><use href="#i-drop"/></svg>スポイト</button><button id="a-link" hidden>つなげる</button><button id="a-unlink" hidden>つなぎを解く</button><button id="a-clear">色を消す</button><button id="a-auto">おまかせで塗り直す</button><button id="a-ex">対象外にする（塗らない）</button><button id="a-unex" hidden>対象外をやめる</button></div>
+<button id="a-fill"><i id="curc"></i>この色で塗る</button><button id="a-drop" aria-pressed="false"><svg><use href="#i-drop"/></svg>スポイト</button><button id="a-link" hidden>つなげる</button><button id="a-unlink" hidden>つなぎを解く</button><button id="a-clear">色を消す</button><button id="a-auto">おまかせで塗り直す</button><button id="a-ex">対象外にする（背景扱い）</button><button id="a-unex" hidden>対象外をやめる</button></div>
 <label class="c t" for="touch">少しでも入った所も対象にする<input type="checkbox" role="switch" id="touch"></label>
 </div>
 </div><div>
@@ -553,12 +553,10 @@ const snap=()=>({p:rle(paint),n:rle(pen),l:line,y:synced,s:soft,g:gPack(),b:bg,i
    今開いている案の中身は paint などにあり、切り替える時に vars へしまう */
 let vars=[{id:'a'}],vk='a';const VMAX=5,vNo=id=>vars.findIndex(v=>v.id===id)+1;
 function vSave(){const v=vars.find(v=>v.id===vk);if(v)Object.assign(v,{p:rle(paint),c:cols.slice(),g:gPack(),b:bg,lc:lcol,y:synced,l:last})}
-function vLoad(id){const v=vars.find(v=>v.id===id);vk=id;cols=v.c.slice();paint=unrle(v.p,W*H);grp=gOpen(v.g);gseen=null;bg=v.b;lcol=v.lc||null;lcPut();last=v.l||last;synced=v.y;if(synced.line!==sL)needLine||='sw';before=false;repaint();bgUI();selInfo();oneUI();needUI();histBtns();vsUI();store()}
+function vLoad(id){const v=vars.find(v=>v.id===id);vk=id;cols=v.c.slice();paint=unrle(v.p,W*H);grp=gOpen(v.g);gseen=null;exClean();bg=v.b;lcol=v.lc||null;lcPut();last=v.l||last;synced=v.y;if(synced.line!==sL)needLine||='sw';before=false;repaint();bgUI();selInfo();oneUI();needUI();histBtns();vsUI();store()}
 const vFree=()=>!!line&&!busy&&!(drag&&!drag.dead)&&!pin;
 function vGo(id){if(id===vk||!vFree()||!vNo(id))return;vSave();vLoad(id);show('col')}
-// 新しい色の案にも、対象外の所だけは色ごと引き継ぐ
-const exKeep=()=>{const p=new Uint8Array(W*H);if(!ex.length)return{p:rle(p),c:[null]};const x=exOf();for(let i=0;i<p.length;i++)if(x[lab[i]])p[i]=paint[i];return{p:rle(p),c:cols.slice()}};
-function vAdd(copy){if(!vFree()||vars.length>=VMAX)return;settle();vSave();const v=vars.find(v=>v.id===vk),id='v'+Date.now().toString(36)+(Math.random()*1e4|0);vars.push(copy?{...v,id,c:v.c.slice()}:{id,...exKeep(),g:gPack(),b:null,lc:lcol,y:{line,pen:rle(pen),gap:+$('gap').value},l:last});undo.push({vadd:id,prev:vk});if(undo.length>60)undo.shift();redo=[];const n=vNo(vk);vLoad(id);show('col');say(copy?`${n}番の色を複製して、${vars.length}番を作りました`:`色なしの${vars.length}番を作りました。${n}番の色は残っています`+(grp.length||ex.length?`（${[grp.length&&'つなげた所',ex.length&&'対象外の所'].filter(Boolean).join('と')}は引き継ぎました）`:''))}
+function vAdd(copy){if(!vFree()||vars.length>=VMAX)return;settle();vSave();const v=vars.find(v=>v.id===vk),id='v'+Date.now().toString(36)+(Math.random()*1e4|0);vars.push(copy?{...v,id,c:v.c.slice()}:{id,p:rle(new Uint8Array(W*H)),c:[null],g:gPack(),b:null,lc:lcol,y:{line,pen:rle(pen),gap:+$('gap').value},l:last});undo.push({vadd:id,prev:vk});if(undo.length>60)undo.shift();redo=[];const n=vNo(vk);vLoad(id);show('col');say(copy?`${n}番の色を複製して、${vars.length}番を作りました`:`色なしの${vars.length}番を作りました。${n}番の色は残っています`+(grp.length||ex.length?`（${[grp.length&&'つなげた所',ex.length&&'対象外の所'].filter(Boolean).join('と')}は引き継ぎました）`:''))}
 function vDel(){if(!vFree()||vars.length<2)return;vSave();const i=vNo(vk)-1,v=vars[i];vars.splice(i,1);undo.push({vdel:v,at:i});if(undo.length>60)undo.shift();redo=[];vLoad(vars[Math.min(i,vars.length-1)].id);say(`${i+1}番の色を削除しました。元に戻すボタンで戻せます`)}
 // 元に戻す・先に進む: 案の追加と削除
 function vStep(t,to){vSave();if(t.vadd){const i=vNo(t.vadd)-1;if(i<0||vars.length<2)return;const[v]=vars.splice(i,1);to.push({vdel:v,at:i});vLoad(vNo(t.prev)?t.prev:vars[Math.min(i,vars.length-1)].id)}else{vars.splice(t.at,0,t.vdel);to.push({vadd:t.vdel.id,prev:vk});vLoad(t.vdel.id)}}
@@ -653,14 +651,17 @@ function put(test,val){show('col');const x=exOf();for(let i=0;i<paint.length;i++
 /* ---------- 色をつなげる・背景色 ----------
    grp=[[画素の番号,…],…] 1か所を1つの内側の点で覚える（線を直しても付いて行く）。bg=塗っていない所の色 */
 let grp=[],gseen=null,multi=false,bg=null;
-/* 対象外 ex=[画素の番号,…]。おまかせでも手で塗っても変えない所。つながり(grp)と同じく内側の点で覚え、保存する時は grp の先頭に [-1,…] として入れる */
+/* 対象外 ex=[画素の番号,…]。物体ではなく背景の一部として扱う所。自分の色は持たず(paint=0)、塗ると背景の色が変わる。つながり(grp)と同じく内側の点で覚え、保存する時は grp の先頭に [-1,…] として入れる */
 let ex=[],exL=null,exC=null;const EXMAX=8000,gPack=()=>ex.length?[[-1,...ex],...grp]:grp,gOpen=g=>{ex=g.find(a=>a[0]===-1)?.slice(1)||[];exL=null;return g.filter(a=>a[0]!==-1)};
 // 囲みごとに 1=対象外。つながった仲間も一緒に扱う
 function exOf(){if(exL&&exL.lab===lab&&exL.ex===ex&&exL.grp===grp)return exL;exL=new Uint8Array(size.length);if(ex.length)for(const l of whole(ex.map(p=>lab[p]).filter(l=>l)))exL[l]=1;exL.lab=lab;exL.ex=ex;exL.grp=grp;exC=null;return exL}
-const exIn=ls=>{if(!ex.length)return 0;const x=exOf();let n=0;for(const l of ls)n+=x[l];return n},exNote=n=>n?`（対象外の${n}か所はそのまま）`:'';
+const exIn=ls=>{if(!ex.length)return 0;const x=exOf();let n=0;for(const l of ls)n+=x[l];return n},exNote=n=>n?`（対象外の${n}か所は背景のまま）`:'';
+// 対象外の所に色が残っていたら、背景に戻す
+function exClean(){if(!ex.length||!lab)return;const x=exOf();let c=false;for(let i=0;i<paint.length;i++)if(paint[i]&&x[lab[i]]){paint[i]=0;c=true}if(c)repaint()}
+function bgPaint(c){const v=!c?'none':c==='#ffffff'?null:c;show('col');if(v===bg)return say('背景はもうその色です');mark();bg=v;bgUI();repaint();store();say(c?'背景の色を変えました。対象外の所も一緒に変わります':'背景を色なしにしました')}
 // 斜めのしま。どんな色の上でも見えるように、黒と白を並べる
 function exDraw(){if(!ex.length)return;const x=exOf();if(!exC){const k=Math.max(3,Math.round(Math.max(W,H)/260));exC=mk(W,H);const g=exC.getContext('2d'),im=g.createImageData(W,H),u=new Uint32Array(im.data.buffer);for(let y=0,i=0;y<H;y++)for(let q=0;q<W;q++,i++)if(x[lab[i]]){const t=((q+y)/k|0)%8;u[i]=t===0?0xe6000000:t===1?0xe6ffffff:0}g.putImageData(im,0,0)}cx.drawImage(exC,0,0)}
-function selEx(on){if(!sel)return;const ls=whole(selLs()),S=new Set(ls),x=exOf(),nu=ls.filter(l=>!x[l]);if(on){if(!nu.length)return;if(ex.length+nu.length>EXMAX)return say('対象外にする所が多すぎます。範囲を小さくしてください')}mark();ex=on?[...ex,...nu.map(seedOf)]:ex.filter(p=>!S.has(lab[p]));store();stale();selOff();say(on?`${nu.length}か所を対象外にしました。おまかせでも変わりません`:'対象外をやめました。また塗れます')}
+function selEx(on){if(!sel)return;const ls=whole(selLs()),S=new Set(ls),x=exOf(),nu=ls.filter(l=>!x[l]);if(on){if(!nu.length)return;if(ex.length+nu.length>EXMAX)return say('対象外にする所が多すぎます。範囲を小さくしてください')}mark();ex=on?[...ex,...nu.map(seedOf)]:ex.filter(p=>!S.has(lab[p]));gseen=null;exClean();store();stale();selOff();say(on?`${nu.length}か所を対象外にしました。背景と同じ色になります`:'対象外をやめました。また別の色で塗れます')}
 const okBg=c=>c==='none'||/^#[0-9a-f]{6}$/.test(c)?c:null,okGrp=(g,n)=>Array.isArray(g)?g.slice(0,301).map(a=>{if(!Array.isArray(a))return[];const x=a[0]===-1,o=[...new Set(a.filter(p=>Number.isInteger(p)&&p>=0&&p<n))].slice(0,x?EXMAX:2000);return x?[-1,...o]:o}).filter(a=>a.length>1):[];
 const membersOf=g=>[...new Set(g.map(p=>lab[p]))].filter(l=>l),teamOf=l=>{const g=grp.find(g=>g.some(p=>lab[p]===l));return g?membersOf(g):[l]};
 // つながった所は、いつもひとかたまりで扱う（一部だけ選んでつなぎ直して、元のグループから抜けるのを防ぐ）
@@ -670,14 +671,14 @@ function seedOf(l){const k=l*4,x0=box[k],y0=box[k+1],w=box[k+2]-x0+1,h=box[k+3]-
 // 仲間のどれかの色が変わっていたら、全部を同じ色にする。広がったら true
 function linkSync(){const now=grp.map(g=>g.map(p=>paint[p])),old=gseen;let to=null;if(old&&old.g===grp&&lab)grp.forEach((g,i)=>{let b=-1,v=0;g.forEach((p,j)=>{if(now[i][j]!==old.v[i][j]&&size[lab[p]]>b){b=size[lab[p]];v=now[i][j]}});if(b<0)return;for(const l of membersOf(g)){to??=new Map();to.set(l,v)}});
  if(to){const m=new Int16Array(size.length).fill(-1);for(const[l,v]of to)m[l]=v;for(let i=0;i<paint.length;i++){const v=m[lab[i]];if(v>=0)paint[i]=v}}gseen={g:grp,v:grp.map(g=>g.map(p=>paint[p]))};return!!to}
-function linkOn(){if(!one||one.ls.length<2)return;const ls=whole(one.ls);mark();grp=[...grpWithout(ls),ls.map(seedOf)];gseen=null;linkSync();multi=false;store();oneUI();say(`${ls.length}か所をつなげました。`+(exIn(ls)?'対象外の所を含むので、全部が対象外になります':'色を変えると全部変わります'))}
+function linkOn(){if(!one||one.ls.length<2)return;const ls=whole(one.ls);mark();grp=[...grpWithout(ls),ls.map(seedOf)];gseen=null;exClean();linkSync();multi=false;store();oneUI();say(`${ls.length}か所をつなげました。`+(exIn(ls)?'対象外の所を含むので、全部が背景になります':'色を変えると全部変わります'))}
 function linkOff(){if(!one)return;const ls=one.ls;mark();grp=grp.filter(g=>!g.some(p=>ls.includes(lab[p])));gseen=null;linkSync();store();oneUI();say('つなぎを解きました')}
 const linkedNow=()=>!!one&&grp.some(g=>g.some(p=>one.ls.includes(lab[p]))),oneGroup=()=>{if(!one)return false;const t=teamOf(one.ls[0]);return t.length===one.ls.length&&t.length>1&&t.every(l=>one.ls.includes(l))};
 // 範囲で選んだ所をまとめて扱う
 const selLs=()=>{const a=[];if(sel)for(let l=1;l<sel.length;l++)if(sel[l])a.push(l);return a},selGrps=()=>sel?grp.filter(g=>g.some(p=>sel[lab[p]])):[];
 function selLinkUI(n){const g=n?selGrps():[],one1=g.length===1&&(m=>m.length===n&&m.every(l=>sel[l]))(membersOf(g[0]));$('a-link').hidden=n<2||one1;$('a-unlink').hidden=!g.length;$('a-link').style.gridColumn=g.length?'':'1/-1';$('a-unlink').style.gridColumn=one1||n<2?'1/-1':''}
 const grpWithout=ls=>{const S=new Set(ls);return grp.map(g=>g.filter(p=>!S.has(lab[p]))).filter(g=>membersOf(g).length>1)};
-function selLink(){const ls=whole(selLs()),old=selGrps().length;if(ls.length<2)return;if(ls.length>2000)return say('一度につなげられるのは2000か所までです。範囲を小さくしてください');mark();grp=[...grpWithout(ls),ls.map(seedOf)];gseen=null;linkSync();store();for(const l of ls)sel[l]=1;selDraw();say(exIn(ls)?`${ls.length}か所をつなげました。対象外の所を含むので、全部が対象外になります`:old?`前のグループも合わせて、${ls.length}か所を1つにつなげました`:`${ls.length}か所をつなげました。選択を外しても、丸印の所はつながったままです`)}
+function selLink(){const ls=whole(selLs()),old=selGrps().length;if(ls.length<2)return;if(ls.length>2000)return say('一度につなげられるのは2000か所までです。範囲を小さくしてください');mark();grp=[...grpWithout(ls),ls.map(seedOf)];gseen=null;exClean();linkSync();store();for(const l of ls)sel[l]=1;selDraw();say(exIn(ls)?`${ls.length}か所をつなげました。対象外の所を含むので、全部が背景になります`:old?`前のグループも合わせて、${ls.length}か所を1つにつなげました`:`${ls.length}か所をつなげました。選択を外しても、丸印の所はつながったままです`)}
 function selUnlink(){const old=selGrps();if(!old.length)return;mark();grp=grp.filter(g=>!old.includes(g));gseen=null;linkSync();store();selDraw();say('つなぎを解きました')}
 // bg: null=白（はじめ）、'none'=色なし（透明。画面では市松模様で見せる）
 // 線の色。null=黒（はじめ）。色の番号ごとに持つ
@@ -699,7 +700,7 @@ function edgePath(l){const k=l*4,x0=box[k],y0=box[k+1],x1=box[k+2],y1=box[k+3],P
  for(let x=x0;x<=x1+1;x++){let s=-1,t=0;for(let y=y0;y<=y1+1;y++){const a=is(x,y),b=is(x-1,y),v=a===b?0:a?1:2;if(v!==t){if(t){P.moveTo(x,s);P.lineTo(x,y)}s=y;t=v}}}return P}
 // 選んでいないときは囲みを選ぶ。選んでいるときは、押した所の色を拾って塗る（スポイト）
 const setOne=ls=>{if(!ls.length){one=null;return}const path=new Path2D();for(const l of ls)path.addPath(edgePath(l));one={ls,path}};
-function pickOne(l,p){if(!l)return say('ここは選べません。線で囲まれた所を押してください');show('col');if(multi){const t=teamOf(l),h=one?one.ls:[];setOne(h.includes(l)?h.filter(x=>!t.includes(x)):[...h,...t]);oneUI();return draw()}if(one&&!one.ls.includes(l)){const v=paint[p]||Math.max(0,major()[l]);if(!v)return say('そこにはまだ色がありません。別の色を押してください');const c=cols[v];oneSet(c);return say(`${cname(c).split(' ')[0]}を拾って塗りました`)}setOne(one?[]:teamOf(l));oneUI();draw()}
+function pickOne(l,p){if(!l)return say('ここは選べません。線で囲まれた所を押してください');show('col');if(multi){const t=teamOf(l),h=one?one.ls:[];setOne(h.includes(l)?h.filter(x=>!t.includes(x)):[...h,...t]);oneUI();return draw()}if(one&&!one.ls.includes(l)&&exOf()[l]){if(noBg())return say('背景は色なしです。別の色を押してください');return oneSet(paperC())}if(one&&!one.ls.includes(l)){const v=paint[p]||Math.max(0,major()[l]);if(!v)return say('そこにはまだ色がありません。別の色を押してください');const c=cols[v];oneSet(c);return say(`${cname(c).split(' ')[0]}を拾って塗りました`)}setOne(one?[]:teamOf(l));oneUI();draw()}
 // 隣の色を、接している長さの順に。隣が多すぎて候補がなくなるときは、広く接している色にしぼる
 let majC=null;function major(){if(majC)return majC;const L=size.length,C=cols.length,k=new Uint32Array(L*C),o=new Int16Array(L).fill(-1);for(let i=0;i<paint.length;i++)if(paint[i])k[lab[i]*C+paint[i]]++;for(let l=1;l<L;l++){let m=size[l]*.1;for(let c=1;c<C;c++)if(k[l*C+c]>=m&&k[l*C+c]){m=k[l*C+c];o[l]=c}}return majC=o}
 function around(ls){const now=major(),m=new Map(),me=new Set(ls);for(const l of ls){let ns=nears()[l]||[];if(!ns.length)ns=[...(near()[l]||[])];for(const[k,n]of ns)if(!me.has(k)&&now[k]>0){const c=cols[now[k]];m.set(c,(m.get(c)||0)+n)}}const a=[...m].sort((x,y)=>y[1]-x[1]),t=a.reduce((s,x)=>s+x[1],0)||1,q=new Set(ls.map(l=>now[l]>0?cols[now[l]]:null));return{nb:a.map(([c,n])=>[c,n/t]),now:q.size===1?[...q][0]:null,mix:q.size>1}}
@@ -712,17 +713,16 @@ function oneUI(){clearTimeout(oneT);if(psub!=='one')return;if(one&&one.ls.some(l
  $('onehint').textContent=!g.nb.length?'隣はまだ塗られていないので、どの色も使えます。':g.cut?'広く接している色をもとに分けています。':'';$('onehint').hidden=!$('onehint').textContent;
  let no=0;for(const[i,a]of[['one1',g.non],['one2',g.fam],['one3',g.same]]){const s=$(i);s.textContent='';for(const c of a){const b=document.createElement('button');b.dataset.c=c;if(++no<10)b.dataset.n=no;b.style.background=c;b.setAttribute('aria-pressed',c===g.now);b.setAttribute('aria-label',cname(c)+(c===g.now?'（今の色）':''));b.title=cname(c);s.append(b)}s.parentNode.hidden=!a.length}
  $('one1h').textContent=g.nb.length?'隣と反対の色':'使える色'}
-function oneSet(c){if(!one)return;const v=idx(c),m=new Uint8Array(size.length),x=exOf();for(const l of one.ls)m[l]=x[l]?0:1;mark();for(let i=0;i<paint.length;i++)if(m[lab[i]])paint[i]=v;one=null;oneUI();show('col');repaint();store()}
+function oneSet(c){if(!one)return;if(exIn(one.ls)===one.ls.length){one=null;oneUI();return bgPaint(c)}const v=idx(c),m=new Uint8Array(size.length),x=exOf();for(const l of one.ls)m[l]=x[l]?0:1;mark();for(let i=0;i<paint.length;i++)if(m[lab[i]])paint[i]=v;one=null;oneUI();show('col');repaint();store()}
 const oneSoon=()=>{if(psub==='one'){clearTimeout(oneT);oneT=setTimeout(oneUI)}};
 function drawOne(){if(!one||psub!=='one')return;const u=1/view.s;cx.lineCap=cx.lineJoin='round';cx.setLineDash([]);cx.strokeStyle='#fff';cx.lineWidth=3.6*u;cx.stroke(one.path);cx.strokeStyle='#d20047';cx.lineWidth=1.8*u;cx.stroke(one.path)}
-const EXS='対象外にした所です。塗りたい時は「範囲」で選んで「対象外をやめる」を押してください';
 function fillAt(x,y){
  x|=0;y|=0;if(!line||x<0||y<0||x>=W||y>=H)return;const p=y*W+x;
- if(tool==='one'){if(lab[p]&&exOf()[lab[p]]&&(multi||!one))return say(EXS);return pickOne(lab[p],p)}
- if(tool==='area'&&dropOn&&sel){const v=paint[p]||Math.max(0,major()[lab[p]]||0);if(!v)return say('そこにはまだ色がありません。別の色を押してください');if(selAllEx())return;cur=cols[v];mark();put(sel,v);swatches();selOff();return say(`${cname(cur).split(' ')[0]}を拾って、範囲を塗りました`)}
+ if(tool==='one')return pickOne(lab[p],p);
+ if(tool==='area'&&dropOn&&sel){if(exOf()[lab[p]]){if(noBg())return say('背景は色なしです。別の色を押してください');const c=paperC();if(selAllEx()){selOff();return bgPaint(c)}mark();put(sel,idx(c));selOff();return say('背景の色を拾って、範囲を塗りました')}const v=paint[p]||Math.max(0,major()[lab[p]]||0);if(!v)return say('そこにはまだ色がありません。別の色を押してください');cur=cols[v];if(selAllEx()){swatches();selOff();return bgPaint(cur)}mark();put(sel,v);swatches();selOff();return say(`${cname(cur).split(' ')[0]}を拾って、範囲を塗りました`)}
  if(tool==='area'){const l=lab[p];if(!l)return;sel??=new Uint8Array(size.length);const v=sel[l]?0:1;for(const t of teamOf(l))sel[t]=v;selDraw();return}
- show('col');if(tool==='swap'){const a=paint[p];if(!a){say('まだ塗っていない所です');return}const x=exOf();if(x[lab[p]])return say(EXS);mark();const c=idx(cur);for(let i=0;i<paint.length;i++)if(paint[i]===a&&!x[lab[i]])paint[i]=c;repaint()}
- else{const l=lab[p],k=l*4;if(!l)return;if(exOf()[l])return say(EXS);const c=idx(cur);mark();for(let v=box[k+1];v<=box[k+3];v++)for(let i=v*W+box[k],e=v*W+box[k+2];i<=e;i++)if(lab[i]===l)paint[i]=c;repaint(box[k],box[k+1],box[k+2],box[k+3]);
+ show('col');if(tool==='swap'){const a=paint[p];if(exOf()[lab[p]])return bgPaint(cur);if(!a){say('まだ塗っていない所です');return}const x=exOf();mark();const c=idx(cur);for(let i=0;i<paint.length;i++)if(paint[i]===a&&!x[lab[i]])paint[i]=c;repaint()}
+ else{const l=lab[p],k=l*4;if(!l)return;if(exOf()[l])return bgPaint(cur);const c=idx(cur);mark();for(let v=box[k+1];v<=box[k+3];v++)for(let i=v*W+box[k],e=v*W+box[k+2];i<=e;i++)if(lab[i]===l)paint[i]=c;repaint(box[k],box[k+1],box[k+2],box[k+3]);
   if(rule.tell&&cur){const now=colors(),hit=[...near()[l]].filter(([m,n])=>now[m]>0&&touch(l,m,n)&&kin(cur,cols[now[m]],rule.lv)).length;if(hit)say(`隣に同系色が${hit}か所あります`)}}
  store()}
 let rnd=Math.random;const seeded=a=>()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -802,7 +802,7 @@ function auto(mode){
  if(mode==='fix'){if(!rule.same&&!rule.fam&&!rule.lum){say('「隣に」で始まるルールをどれかオンにしてください');return}for(let l=1;l<L;l++)for(const[k]of nb[l])if(l<k&&bad(l,k)&&!(x[l]&&x[k]))fresh[x[l]?k:x[k]?l:size[l]<size[k]?l:k]=1}
  else for(let l=1;l<L;l++)fresh[l]=!x[l]&&(mode==='all'||(mode==='area'?sel?.[l]:now[l]<0))?1:0;
  const todo=[];for(let l=1;l<L;l++)if(fresh[l])todo.push(l);
- if(!todo.length&&mode==='area'&&selAllEx())return;if(!todo.length){say(mode==='fix'?'ルールに合わない所はありません':mode==='area'?'先に範囲を選んでください':ex.length?'塗れる所がありません（対象外を除く）':'空いている所はありません');return}
+ if(!todo.length&&mode==='area'&&selAllEx())return say('選んだ所は全部、対象外です。塗る時は「対象外をやめる」を押してください');if(!todo.length){say(mode==='fix'?'ルールに合わない所はありません':mode==='area'?'先に範囲を選んでください':ex.length?'塗れる所がありません（対象外を除く）':'空いている所はありません');return}
  mark();const sd=mode==='fix'?null:rec()?.seed??(Math.random()*2**31|0);solve(mode==='fix'?'even':kind(),sd,mode,todo,now);if(mode==='all'||mode==='empty'){last={k:kind(),seed:sd,rule:{...rule}};LS.set('nuri.last',last)}if(mode==='all')sync();
  put(fresh,now);if(mode==='area')selOff();let left=0;if(rule.same||rule.fam||rule.lum)for(let l=1;l<L;l++)for(const[k]of nb[l])if(l<k&&(fresh[l]||fresh[k])&&bad(l,k))left++;
  say(`${todo.length}か所を塗りました`+exNote(mode==='all'?exIn(size.keys()):0)+(rule.lim?`（絵全体で${used()}色）`:'')+(left?`。ルールに合わない隣どうしが${left}組残っています`:''))}
@@ -838,7 +838,7 @@ async function reload(){
  const p=last&&PAT[last.k]?last:{k:kind(),seed:rec()?.seed??1,rule};mark();
  if(todo.length){const keep={...rule};Object.assign(rule,p.rule);try{if(candidates().length)solve(p.k,p.seed,'reload',todo,now)}finally{Object.assign(rule,keep)}}
  for(let i=0;i<N;i++){const v=Math.max(0,now[lab[i]]);if(paint[i]!==v){paint[i]=v;if(line[i]<110)changed++}}
- repaint();sync();store();if(tab==='clean')go('paint');show('col');
+ exClean();repaint();sync();store();if(tab==='clean')go('paint');show('col');
  say(todo.length?`今の線に合わせました。新しく分かれた${todo.length}か所を「${PAT[p.k][0]}」で塗りました`:changed?'今の線に合わせました':'今の線にもう合っています')}
 /* ---------- 線の掃除 ----------
  線を1px幅の骨組みにして「端」と「交わり」を調べ、直す候補だけを作る。選ばれた候補の画素以外は変えない */
@@ -1376,9 +1376,9 @@ $('zin').onclick=()=>zoom(1.4);$('zout').onclick=()=>zoom(1/1.4);$('zfit').oncli
 $('autoe').onclick=()=>auto('empty');$('autoa').onclick=()=>{sel=null;selC=null;selInfo();auto('all')};$('fix').onclick=()=>auto('fix');
 $('a-auto').onclick=$('autos').onclick=()=>auto('area');$('toadd').onclick=more;$('psub').onclick=e=>{const b=e.target.closest('button');if(b)sub(b.dataset.v)};for(const i of['one1','one2','one3'])$(i).onclick=e=>{const b=e.target.closest('button');if(b)oneSet(b.dataset.c)};$('oneclr').onclick=()=>oneSet(null);$('oneoff').onclick=()=>{one=null;oneUI();draw()};$('onemul').onclick=()=>{multi=!multi;oneUI()};$('onelk').onclick=linkOn;$('a-link').onclick=selLink;$('a-unlink').onclick=selUnlink;$('oneun').onclick=linkOff;const colWin=k=>{if(!line)return;bgW=k;bgM=false;bgUI();$('bgd').showModal()};$('bgb').onclick=()=>colWin('bg');$('lnb').onclick=()=>colWin('ln');$('bgx').onclick=()=>$('bgd').close();$('bgd').onclick=e=>{if(e.target===$('bgd'))$('bgd').close()};$('bgd').onclose=()=>bgM=false;$('bgs').onclick=e=>{const b=e.target.closest('button');if(b)(bgW==='ln'?setLc:setBg)(b.dataset.c)};$('bgc').onclick=()=>{const ln=bgW==='ln',b=ln?lcol:bg,f=ln?setLc:setBg;$('bgd').close();cpOpen({title:ln?'線の色':'背景色',from:ln?$('lc').value:paperC(),ok:'決定',live:f,cancel:()=>f(b),done:c=>{f(c);bgM=false}})};$('a-none').onclick=selOff;
 $('a-drop').onclick=()=>{dropOn=!dropOn;if(dropOn)show('col');selInfo();draw()};
-const selAllEx=()=>{const a=selLs();return a.length&&exIn(a)===a.length?(say('選んだ所は全部、対象外です。塗る時は「対象外をやめる」を押してください'),true):false};$('a-ex').onclick=()=>selEx(true);$('a-unex').onclick=()=>selEx(false);
-$('a-fill').onclick=()=>{if(!sel||selAllEx())return;const n=exIn(selLs());mark();put(sel,idx(cur));selOff();say((cur?'選んだ色で塗りました':'色を消しました')+exNote(n))};
-$('a-clear').onclick=()=>{if(!sel||selAllEx())return;const n=exIn(selLs());mark();put(sel,0);selOff();say('範囲の色を消しました'+exNote(n)+'。元に戻せます')};
+const selAllEx=()=>{const a=selLs();return a.length>0&&exIn(a)===a.length};$('a-ex').onclick=()=>selEx(true);$('a-unex').onclick=()=>selEx(false);
+$('a-fill').onclick=()=>{if(!sel)return;if(selAllEx()){selOff();return bgPaint(cur)}const n=exIn(selLs());mark();put(sel,idx(cur));selOff();say((cur?'選んだ色で塗りました':'色を消しました')+exNote(n))};
+$('a-clear').onclick=()=>{if(!sel)return;if(selAllEx())return say('選んだ所は対象外なので、消す色はありません');const n=exIn(selLs());mark();put(sel,0);selOff();say('範囲の色を消しました'+exNote(n)+'。元に戻せます')};
 /* ---------- ショートカットキー ----------
    文字の入力位置(code)で見るので、日本語入力のままでも効く。画面のボタンを押すのと同じ動きにする */
 let panKey=false;
@@ -1425,7 +1425,7 @@ $('more').onclick=more;$('del1').onclick=()=>{const x=rec();if(!x)return;const i
 let sureDel=0;$('delall').onclick=()=>{if(Date.now()-sureDel>5000){sureDel=Date.now();return say(`追加した${recs.length}個が消えます。よければもう一度押してください`)}sureDel=0;recs=[];pics.clear();run++;LS.set('nuri.more',recs);pat='even';LS.set('nuri.pat',pat);marks();adds();say('追加分を消しました')};
 $('adds').onclick=pickPat;
 $('pats').onclick=pickPat;
-$('clear').onclick=()=>{if(!line)return;mark();const x=exOf();for(let i=0;i<paint.length;i++)if(!x[lab[i]])paint[i]=0;repaint();store();say(ex.length?'対象外の所を残して、色を消しました。元に戻せます':'色を消しました。元に戻せます')};
+$('clear').onclick=()=>{if(!line)return;mark();const x=exOf();for(let i=0;i<paint.length;i++)if(!x[lab[i]])paint[i]=0;repaint();store();say('色を消しました。元に戻せます')};
 $('gap').oninput=outs;$('gap').onchange=async()=>{if(!line)return;say('囲みを調べています',true);await tick();relabel();say(`${size.length-1}か所の囲みがあります`)};
 $('lcb').onclick=()=>colWin('ln');
 
@@ -1514,7 +1514,7 @@ const flush=async()=>{clearTimeout(stT);await saveNow()};
 function store(withLine){clearTimeout(usT);usT=setTimeout(()=>drag?store():used(),250);if(withLine)needLine=true;clearTimeout(stT);stT=setTimeout(()=>drag||pin?store():saveNow(),brushing()?1500:700)}
 async function load(id){try{const p=pf(id),s=await dbGet(p+'state'),l=await dec(await dbGet(p+'line')),o=await dec(await dbGet(p+'orig')),y=await dec(await dbGet(p+'sline')),ok=a=>a&&a.length===l.length,pr=s?.soft?await dec(await dbGet(p+'pre')):null,ou=s?.soft?await dec(await dbGet(p+'out')):null,vl=s?.vs?await Promise.all((await dbGet(p+'vl')||[]).map(dec)):[];return s&&l&&l.length===s.W*s.H?{...s,line:l,orig:ok(o)?o:l,sline:ok(y)?y:ok(o)?o:l,pre:ok(pr)?pr:null,out:ok(ou)?ou:l,vl}:null}catch{return null}}
 const eq=(a,b)=>a===b||a.length===b.length&&a.every((v,i)=>v===b[i]);
-function show1(s){dirty=false;clearTimeout(hvT);drag=pin=null;cols=s.cols;const n=s.W*s.H;$('gap').value=s.gap||0;outs();setWork(s.W,s.H,s.line,unrle(s.p,n),unrle(s.n,n));if(s.last)last=s.last;orig=eq(s.orig,line)?line:s.orig;{const k=okSoft(s.soft);soft=k&&s.pre?{...k,pre:s.pre,out:s.out||line}:null;sP=soft?.pre||null;sfn.C=sfn.out=null;sfn.key=null}bg=okBg(s.bg);lcol=okLc(s.lc);lcPut();grp=gOpen(okGrp(s.grp,n));gseen=null;linkSync();bgUI();synced={line:eq(s.sline,line)?line:s.sline,pen:s.sy?.pen||s.n,gap:s.sy?.gap||0};sO=orig;sL=synced.line;sV=null;if(s.vs?.length>1&&s.vs.some(v=>v.a)){const ls=[line,orig,synced.line,...(s.vl||[])];sV=s.vl?.length?s.vl:null;vars=s.vs.map(v=>v.a?{id:v.id}:{id:v.id,p:v.p,c:v.c,g:okGrp(v.g,n),b:okBg(v.b),lc:okLc(v.lc),l:v.last||null,y:{line:typeof v.ln==='number'?(ls[v.ln]?.length===n?ls[v.ln]:line):v.ln||line,pen:v.sy.pen,gap:v.sy.gap||0}});vk=s.vs.find(v=>v.a).id}else if(s.vid)vars=[{id:vk=s.vid}];needLine=false;needUI();eyes();lineToSrc();fitted=true;fit()}
+function show1(s){dirty=false;clearTimeout(hvT);drag=pin=null;cols=s.cols;const n=s.W*s.H;$('gap').value=s.gap||0;outs();setWork(s.W,s.H,s.line,unrle(s.p,n),unrle(s.n,n));if(s.last)last=s.last;orig=eq(s.orig,line)?line:s.orig;{const k=okSoft(s.soft);soft=k&&s.pre?{...k,pre:s.pre,out:s.out||line}:null;sP=soft?.pre||null;sfn.C=sfn.out=null;sfn.key=null}bg=okBg(s.bg);lcol=okLc(s.lc);lcPut();grp=gOpen(okGrp(s.grp,n));gseen=null;exClean();linkSync();bgUI();synced={line:eq(s.sline,line)?line:s.sline,pen:s.sy?.pen||s.n,gap:s.sy?.gap||0};sO=orig;sL=synced.line;sV=null;if(s.vs?.length>1&&s.vs.some(v=>v.a)){const ls=[line,orig,synced.line,...(s.vl||[])];sV=s.vl?.length?s.vl:null;vars=s.vs.map(v=>v.a?{id:v.id}:{id:v.id,p:v.p,c:v.c,g:okGrp(v.g,n),b:okBg(v.b),lc:okLc(v.lc),l:v.last||null,y:{line:typeof v.ln==='number'?(ls[v.ln]?.length===n?ls[v.ln]:line):v.ln||line,pen:v.sy.pen,gap:v.sy.gap||0}});vk=s.vs.find(v=>v.a).id}else if(s.vid)vars=[{id:vk=s.vid}];needLine=false;needUI();eyes();lineToSrc();fitted=true;fit()}
 function setCur(m){work=m;LS.set('nuri.id',m.id);$('fname').value=$('wname').value=m.name;rfLoad()}
 function addWork(name){const m={id:Date.now().toString(36)+(Math.random()*1e4|0),name,t:Date.now()};works.unshift(m);sO=sL=sP=sV=null;setCur(m);return m}
 const freshName=()=>{let i=1;while(works.some(w=>w.name==='作品'+i))i++;return'作品'+i};
@@ -1697,7 +1697,7 @@ function useColor(f,quiet){
  const c=mk(W,H),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingEnabled=false;g.drawImage(f.im,0,0,W,H);const odd=Math.abs(f.w/f.h/(W/H)-1)>.03;f.done();const d=g.getImageData(0,0,W,H).data,lab3=h=>{const p=LCH(h),t=p.h*Math.PI/180;return[p.L,p.C*Math.cos(t),p.C*Math.sin(t)]},can=[...new Set(quiet?[...pal,...colors2()]:pal)].map(h=>[h,lab3(h)]),white=pal.some(h=>Math.min(...rgb(h))>=250),near=new Map();
  const N=W*H,L=size.length,m=new Map(),best=new Uint32Array(L),dif2=new Uint32Array(L),tot2=new Uint32Array(L),val=new Int16Array(L).fill(-1),names=[null],ix=new Map([[null,0]]);
  for(let i=0,q=0;i<N;i++,q+=4){if(line[i]>=110)continue;const R=d[q],G=d[q+1],B=d[q+2],k=d[q+3]<128||!white&&R>249&&G>249&&B>249?-1:R<<16|G<<8|B;let n=near.get(k);if(n===undefined){if(k<0)n=0;else{const h=hex([R,G,B]);let z=null,zd=1e9;const a=lab3(h);for(const[p,b]of can){const t=(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;if(t<zd){zd=t;z=p}}lch.delete(h);n=ix.get(z);if(n===undefined)ix.set(z,n=names.push(z)-1)}near.set(k,n)}if(quiet){tot2[lab[i]]++;if(names[n]!==cols[paint[i]])dif2[lab[i]]++}const key=lab[i]*512+n,v=(m.get(key)||0)+1;m.set(key,v);if(v>best[lab[i]]){best[lab[i]]=v;val[lab[i]]=n}}
- if(!val.some(v=>v>0)){if(!quiet)say('色が見つかりませんでした。別の画像を選んでください');return false}if(quiet){let any=false;for(let l=1;l<L;l++)if(dif2[l]<=Math.max(2,tot2[l]*.03))val[l]=-1;else any=true;if(!any)return'same'}if(!quiet){mark();const x=exOf();for(let l=1;l<L;l++)if(x[l])val[l]=-1}const to=names.map(h=>h?idx(h):0);for(let i=0;i<N;i++){const v=val[lab[i]];if(v>=0)paint[i]=to[v]}show('col');repaint();sync();store();if(quiet)return true;say(odd?'色を差し替えました。画像の縦横の比が違うので、位置がずれているかもしれません':'色を差し替えました。元に戻せます');return true}
+ if(ex.length){const x=exOf();for(let l=1;l<L;l++)if(x[l]){val[l]=-1;dif2[l]=0}}if(!val.some(v=>v>0)){if(!quiet)say('色が見つかりませんでした。別の画像を選んでください');return false}if(quiet){let any=false;for(let l=1;l<L;l++)if(dif2[l]<=Math.max(2,tot2[l]*.03))val[l]=-1;else any=true;if(!any)return'same'}if(!quiet)mark();const to=names.map(h=>h?idx(h):0);for(let i=0;i<N;i++){const v=val[lab[i]];if(v>=0)paint[i]=to[v]}show('col');repaint();sync();store();if(quiet)return true;say(odd?'色を差し替えました。画像の縦横の比が違うので、位置がずれているかもしれません':'色を差し替えました。元に戻せます');return true}
 /* ---- PSDの読み込み（Frescoなど） ---- */
 const PSDX=e=>Object.assign(new Error(e),{psd:e});
 async function readPsd(file){const b=new Uint8Array(await file.arrayBuffer()),v=new DataView(b.buffer);let p=0;const u1=()=>b[p++],u2=()=>(p+=2,v.getUint16(p-2)),i2=()=>(p+=2,v.getInt16(p-2)),u4=()=>(p+=4,v.getUint32(p-4)),i4=()=>(p+=4,v.getInt32(p-4)),tx=n=>{let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(b[p+i]);p+=n;return s};
